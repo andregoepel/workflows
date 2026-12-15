@@ -8,16 +8,14 @@ namespace AndreGoepel.Workflows.Sonar.Tests;
 public sealed class ReportValidationTests
 {
     [Fact]
-    public void Tests_LiteralBackslashesAndControlCharacters_MatchExactReporterEscaping()
+    public void Tests_LiteralBackslashesAndControlCharacters_MatchDiscoveryVerbatim()
     {
         // Arrange
         const string name =
             "Test(\"{\\\"path\\\":\\\"C:\\\\temp\\\"}\", \\n, \n\r\t\0\a\b\f\v\u0001\uffff, 😀)";
-        const string escaped =
-            "Test(\\\"{\\\\\\\"path\\\\\\\":\\\\\\\"C:\\\\\\\\temp\\\\\\\"}\\\", \\\\n, \\n\\r\\t\\0\\a\\b\\f\\v\\x01\\xffff, 😀)";
 
         // Act
-        var result = ReportValidation.Tests(RunnerFixture.Tests(escaped), [name]);
+        var result = ReportValidation.Tests(RunnerFixture.Tests(name), [name]);
 
         // Assert
         Assert.True(result.IsSuccess, result.Error);
@@ -106,7 +104,22 @@ public sealed class ReportValidationTests
     }
 
     [Fact]
-    public void Tests_EscapedTheoryName_MatchesDiscovery()
+    public void Tests_TheoryNameWithQuotes_MatchesDiscovery()
+    {
+        // Arrange
+        const string name = "Test(value: \"example\")";
+        var document = RunnerFixture.Tests(name);
+
+        // Act
+        var result = ReportValidation.Tests(document, [name]);
+
+        // Assert
+        Assert.True(result.IsSuccess, result.Error);
+        Assert.Equal(1, result.Value);
+    }
+
+    [Fact]
+    public void Tests_DoublyEscapedTheoryName_Rejects()
     {
         // Arrange
         var document = RunnerFixture.Tests("Test(value: \\\"example\\\")");
@@ -115,8 +128,7 @@ public sealed class ReportValidationTests
         var result = ReportValidation.Tests(document, ["Test(value: \"example\")"]);
 
         // Assert
-        Assert.True(result.IsSuccess, result.Error);
-        Assert.Equal(1, result.Value);
+        Assert.True(result.IsFailure);
     }
 
     [Theory]
