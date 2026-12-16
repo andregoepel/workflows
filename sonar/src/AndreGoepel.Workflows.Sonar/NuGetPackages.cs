@@ -85,14 +85,21 @@ internal static class NuGetPackages
             var extension = filename.EndsWith(".snupkg", StringComparison.Ordinal)
                 ? ".pdb"
                 : ".dll";
-            var binary = archive.GetEntry($"lib/net10.0/{id}{extension}");
-            var built = Path.Combine(
-                release.Root,
-                "src",
-                id,
-                "bin/Release/net10.0",
-                id + extension
-            );
+            var binaries = archive
+                .Entries.Where(e => IsFrameworkBinary(e.FullName, id + extension))
+                .ToArray();
+            var binary = binaries.Length == 1 ? binaries[0] : null;
+            var built =
+                binary is null
+                    ? null
+                    : Path.Combine(
+                        release.Root,
+                        "src",
+                        id,
+                        "bin/Release",
+                        binary.FullName.Split('/')[1],
+                        id + extension
+                    );
             if (binary is null || !File.Exists(built))
                 return Result.Fail<PackageEvidence[]>(
                     "A package or its matching built binary is missing."
@@ -121,5 +128,16 @@ internal static class NuGetPackages
         }
 
         return Result.Ok(evidence.ToArray());
+    }
+
+    private static bool IsFrameworkBinary(string entry, string fileName)
+    {
+        var parts = entry.Split('/');
+        return parts.Length == 3
+            && parts[0] == "lib"
+            && parts[1].StartsWith("net", StringComparison.Ordinal)
+            && parts[1].Length > 3
+            && char.IsAsciiDigit(parts[1][3])
+            && parts[2] == fileName;
     }
 }
