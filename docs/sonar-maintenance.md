@@ -33,7 +33,7 @@ Current compatibility set (an inventory, not a claim that these are latest):
 
 | Component | Reviewed version/source of truth |
 |---|---|
-| .NET SDK | `10.0.402`, `sonar/global.json`; consumer `global.json` and contract must agree |
+| .NET SDK | `11.0.101`, `sonar/global.json`; consumer `global.json` and contract must agree |
 | SonarScanner for .NET | `12.0.0`, consumer tool manifest and contract; capacity fixture pins it explicitly |
 | Microsoft dotnet-coverage | `18.12.0`, consumer manifest and contract |
 | CSharpier | `1.3.0`, shared and consumer tool manifests |

@@ -16,7 +16,7 @@ permission or reuse a consumer's project key or token for the fixture.
 
 The [fixture generator](../sonar/operations/new-capacity-fixture.ps1) creates
 non-packable C# libraries of 250 and 1,000 classes, four methods and 16 conditional
-branches per class. It pins SDK 10.0.402 and official SonarScanner 12.0.0. There are
+branches per class. It pins SDK 11.0.101 and official SonarScanner 12.0.0. There are
 no package dependencies, database/browser tests, coverage or publishing steps.
 Run official scanner begin/build/end sequentially on the operator's computer;
 only normal report upload and compute-engine processing occur on the VPS. Follow

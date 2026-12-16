@@ -17,6 +17,7 @@ public sealed class NuGetPackagesTests
     [InlineData("wrong-binary")]
     [InlineData("wrong-symbols")]
     [InlineData("duplicate-entry")]
+    [InlineData("second-framework")]
     public async Task Inspect_AllSixPackages_BindsVersionSourceAndSymbols(string fault)
     {
         // Arrange
@@ -49,7 +50,7 @@ public sealed class NuGetPackagesTests
         Directory.CreateDirectory(directory);
         foreach (var id in release.Target.Packages)
         {
-            var built = Path.Combine(release.Root, "src", id, "bin/Release/net10.0");
+            var built = Path.Combine(release.Root, "src", id, "bin/Release/net11.0");
             Directory.CreateDirectory(built);
             File.WriteAllText(Path.Combine(built, id + ".dll"), "assembly");
             File.WriteAllText(Path.Combine(built, id + ".pdb"), "symbols");
@@ -82,8 +83,10 @@ public sealed class NuGetPackagesTests
                     || (binary == ".pdb" && fault == "wrong-symbols")
                 )
                     content = "tampered";
-                WriteEntry(archive, $"lib/net10.0/{id}{binary}", content);
+                WriteEntry(archive, $"lib/net11.0/{id}{binary}", content);
                 if (fault == "duplicate-entry")
+                    WriteEntry(archive, $"lib/net11.0/{id}{binary}", content);
+                if (fault == "second-framework")
                     WriteEntry(archive, $"lib/net10.0/{id}{binary}", content);
             }
         }

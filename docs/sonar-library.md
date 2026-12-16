@@ -47,7 +47,7 @@ Each consumer commits these reviewed files:
   `tool-revision` input and policy `toolRevision` must match. Never use a branch
   or tag. The runner verifies the actual referenced workflow and tool checkout.
 - Pinned local tools: SonarScanner 12.0.0, dotnet-coverage 18.12.0, CSharpier 1.3.0.
-  The runner SDK is exactly 10.0.402. NuGet lock files are mandatory.
+  The runner SDK is exactly 11.0.101. NuGet lock files are mandatory.
 - Ignore `artifacts/`, `.sonarqube/` and `.sonar-analysis.lock`.
 
 Standalone CI uses empty `sharedPath`/`sharedSha`; unexpected reusable references
@@ -97,7 +97,7 @@ and requires inspection instead of automatic deletion.
 
 ## Local Windows and Linux verification
 
-Use PowerShell 7 and .NET SDK 10.0.402 on either platform. Start a separate
+Use PowerShell 7 and .NET SDK 11.0.101 on either platform. Start a separate
 loopback Sonar server on port 9000 at the contract version, provision a
 `<repository>-local` project and matching dedicated gate/profiles, and use
 short-lived local scan/verification credentials. The main project and central
