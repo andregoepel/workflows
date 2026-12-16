@@ -89,17 +89,16 @@ internal static class NuGetPackages
                 .Entries.Where(e => IsFrameworkBinary(e.FullName, id + extension))
                 .ToArray();
             var binary = binaries.Length == 1 ? binaries[0] : null;
-            var built =
-                binary is null
-                    ? null
-                    : Path.Combine(
-                        release.Root,
-                        "src",
-                        id,
-                        "bin/Release",
-                        binary.FullName.Split('/')[1],
-                        id + extension
-                    );
+            var built = binary is null
+                ? null
+                : Path.Combine(
+                    release.Root,
+                    "src",
+                    id,
+                    "bin/Release",
+                    binary.FullName.Split('/')[1],
+                    id + extension
+                );
             if (binary is null || !File.Exists(built))
                 return Result.Fail<PackageEvidence[]>(
                     "A package or its matching built binary is missing."
