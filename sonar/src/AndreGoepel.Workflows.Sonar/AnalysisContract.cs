@@ -14,6 +14,7 @@ internal sealed record AnalysisContract(
 )
 {
     public string CentralServerId { get; init; } = "";
+    public bool ExcludeSampleAndScriptCoverage { get; init; }
 }
 
 internal sealed record CoverageEvidence(

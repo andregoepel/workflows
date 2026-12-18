@@ -6,17 +6,41 @@ namespace AndreGoepel.Workflows.Sonar.Tests;
 
 public sealed class AnalysisRunnerTests
 {
-    [Fact]
-    public async Task Run_CompleteEvidence_VerifiesGateAndCleansPrivateScannerState()
+    [Theory]
+    [InlineData(false, "/d:sonar.exclusions=artifacts/** /d:sonar.cs.vstest.reportsPaths=")]
+    [InlineData(
+        true,
+        "/d:sonar.exclusions=artifacts/** /d:sonar.coverage.exclusions=samples/**/*,scripts/**/*"
+    )]
+    public async Task Run_CompleteEvidence_VerifiesGateAndCleansPrivateScannerState(
+        bool excludeSampleAndScriptCoverage,
+        string expectedScannerScope
+    )
     {
         // Arrange
         using var fixture = new RunnerFixture();
+        var contract = fixture.Contract with
+        {
+            ExcludeSampleAndScriptCoverage = excludeSampleAndScriptCoverage,
+        };
+        var runner = new AnalysisRunner(fixture, fixture);
 
         // Act
-        var result = await fixture.RunAsync(TestContext.Current.CancellationToken);
+        var result = await runner.RunAsync(
+            fixture.Options,
+            contract,
+            "scan-secret",
+            "verify-secret",
+            TestContext.Current.CancellationToken
+        );
 
         // Assert
         Assert.True(result.IsSuccess, result.Error);
+        var beginCommand = Assert.Single(
+            fixture.Commands,
+            c => c.Contains("sonarscanner begin", StringComparison.Ordinal)
+        );
+        Assert.Contains(expectedScannerScope, beginCommand, StringComparison.Ordinal);
 
         using var document = JsonDocument.Parse(
             await File.ReadAllTextAsync(
