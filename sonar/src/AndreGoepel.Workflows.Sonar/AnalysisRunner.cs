@@ -356,6 +356,9 @@ internal sealed partial class AnalysisRunner(
                     "/d:sonar.qualitygate.wait=true",
                     "/d:sonar.qualitygate.timeout=300",
                     "/d:sonar.exclusions=" + string.Join(',', contract.SourceExclusions),
+                    .. contract.ExcludeSampleAndScriptCoverage
+                        ? ["/d:sonar.coverage.exclusions=samples/**/*,scripts/**/*"]
+                        : Array.Empty<string>(),
                     "/d:sonar.cs.vstest.reportsPaths=" + Path.Combine(Reports, "*", "tests.trx"),
                     "/d:sonar.cs.vscoveragexml.reportsPaths=" + merged,
                 ],
