@@ -174,7 +174,7 @@ internal sealed partial class AnalysisRunner(
                 .Where(p => p.StartsWith("tests/", StringComparison.Ordinal))
                 .Select(p => p.Split('/')[1])
                 .ToHashSet(StringComparer.Ordinal);
-            if (!tests.SetEquals(contract.Tests.Keys))
+            if (!contract.MatchesTestInventory(tests))
                 return Result.Fail("Test project inventory drift.");
 
             var preparation = await PrepareAsync(projects.Length, ct);

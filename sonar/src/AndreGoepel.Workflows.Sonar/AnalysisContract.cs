@@ -15,6 +15,17 @@ internal sealed record AnalysisContract(
 {
     public string CentralServerId { get; init; } = "";
     public bool ExcludeSampleAndScriptCoverage { get; init; }
+    public string[] SeparateE2ETestProjects { get; init; } = [];
+
+    internal bool MatchesTestInventory(HashSet<string> projects) =>
+        SeparateE2ETestProjects is not null
+        && projects.Count == Tests.Count + SeparateE2ETestProjects.Length
+        && SeparateE2ETestProjects.All(project =>
+            project is not null
+            && project.EndsWith("E2ETests", StringComparison.Ordinal)
+            && !Tests.ContainsKey(project)
+        )
+        && projects.SetEquals(Tests.Keys.Concat(SeparateE2ETestProjects));
 }
 
 internal sealed record CoverageEvidence(
