@@ -36,9 +36,8 @@ public sealed class AnalysisRunnerTests
 
         // Assert
         Assert.True(result.IsSuccess, result.Error);
-        var beginCommand = Assert.Single(
-            fixture.Commands,
-            c => c.Contains("sonarscanner begin", StringComparison.Ordinal)
+        var beginCommand = Assert.Single(fixture.Commands, c =>
+            c.Contains("sonarscanner begin", StringComparison.Ordinal)
         );
         Assert.Contains(expectedScannerScope, beginCommand, StringComparison.Ordinal);
 
@@ -106,9 +105,8 @@ public sealed class AnalysisRunnerTests
         Assert.Equal(exitCode, diagnostic.GetProperty("exitCode").Deserialize<int?>());
         Assert.DoesNotContain("private", json);
         Assert.DoesNotContain("secret", json);
-        Assert.DoesNotContain(
-            fixture.Commands,
-            c => c.Contains("sonarscanner end", StringComparison.Ordinal)
+        Assert.DoesNotContain(fixture.Commands, c =>
+            c.Contains("sonarscanner end", StringComparison.Ordinal)
         );
         Assert.Empty(document.RootElement.GetProperty("tests").EnumerateObject());
         Assert.False(Directory.Exists(fixture.Scanner));
@@ -144,9 +142,8 @@ public sealed class AnalysisRunnerTests
 
         // Assert
         Assert.True(result.IsFailure);
-        Assert.DoesNotContain(
-            fixture.Commands,
-            c => c.Contains("sonarscanner end", StringComparison.Ordinal)
+        Assert.DoesNotContain(fixture.Commands, c =>
+            c.Contains("sonarscanner end", StringComparison.Ordinal)
         );
         Assert.False(Directory.Exists(fixture.Scanner));
         Assert.False(File.Exists(Path.Combine(fixture.Root, ".sonar-analysis.lock")));
@@ -193,9 +190,8 @@ public sealed class AnalysisRunnerTests
 
         // Assert
         Assert.True(result.IsFailure);
-        Assert.DoesNotContain(
-            fixture.Commands,
-            c => c.Contains("sonarscanner end", StringComparison.Ordinal)
+        Assert.DoesNotContain(fixture.Commands, c =>
+            c.Contains("sonarscanner end", StringComparison.Ordinal)
         );
         Assert.False(File.Exists(Path.Combine(fixture.Root, ".sonar-analysis.lock")));
     }

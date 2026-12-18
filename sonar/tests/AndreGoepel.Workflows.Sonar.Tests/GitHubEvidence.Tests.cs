@@ -236,9 +236,8 @@ public sealed class GitHubEvidenceTests
         // Assert
         Assert.True(result.IsFailure);
         Assert.Equal(2, fixture.Delays);
-        Assert.DoesNotContain(
-            fixture.Requests,
-            p => p.StartsWith("actions/workflows/", StringComparison.Ordinal)
+        Assert.DoesNotContain(fixture.Requests, p =>
+            p.StartsWith("actions/workflows/", StringComparison.Ordinal)
         );
     }
 
