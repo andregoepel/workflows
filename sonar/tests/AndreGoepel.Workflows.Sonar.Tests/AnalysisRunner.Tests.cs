@@ -7,6 +7,33 @@ namespace AndreGoepel.Workflows.Sonar.Tests;
 public sealed class AnalysisRunnerTests
 {
     [Theory]
+    [InlineData("SmokeE2ETests", "SmokeE2ETests", true)]
+    [InlineData("SmokeE2ETests", "OtherE2ETests", false)]
+    [InlineData("IntegrationTests", "IntegrationTests", false)]
+    [InlineData(RunnerFixture.TestProject, "SmokeE2ETests", false)]
+    public void MatchesTestInventory_SeparateSuite_RequiresDistinctKnownE2EProject(
+        string separate,
+        string solutionProject,
+        bool expected
+    )
+    {
+        // Arrange
+        using var fixture = new RunnerFixture();
+        var contract = fixture.Contract with { SeparateE2ETestProjects = [separate] };
+        var projects = new HashSet<string>(StringComparer.Ordinal)
+        {
+            RunnerFixture.TestProject,
+            solutionProject,
+        };
+
+        // Act
+        var result = contract.MatchesTestInventory(projects);
+
+        // Assert
+        Assert.Equal(expected, result);
+    }
+
+    [Theory]
     [InlineData(false, "/d:sonar.exclusions=artifacts/** /d:sonar.cs.vstest.reportsPaths=")]
     [InlineData(
         true,

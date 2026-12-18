@@ -40,7 +40,10 @@ Each consumer commits these reviewed files:
   executed source anchors and generated-source exclusions. A reviewed
   `excludeSampleAndScriptCoverage` opt-in excludes only `samples/` and `scripts/`
   from the coverage metric. These paths remain in static analysis. Server-side
-  coverage exclusions are rejected. Core's example is in its onboarding PR.
+  coverage exclusions are rejected. A reviewed `separateE2ETestProjects` list
+  names solution projects ending in `E2ETests` that run in a separate CI
+  workflow. The analysis builds and audits those projects. Only projects in
+  `tests` are executed for coverage. Core's example is in its onboarding PR.
 - `scripts/sonar/main-policy.json`: repository and workflow paths, HTTPS Sonar
   target, project/server identity, immutable tool revision, gate conditions,
   frozen quality profiles with rule counts/timestamps, approved
