@@ -69,6 +69,51 @@ Current compatibility set (an inventory, not a claim that these are latest):
    evidence. Do not reuse pre-revert readiness, weaken a gate, reset a baseline,
    bypass a publishing guard or downgrade a migrated Sonar database in place.
 
+## Rotating consumer tokens
+
+[`rotate-tokens.ps1`](../sonar/operations/rotate-tokens.ps1) replaces the scan and
+verify tokens of the consumers listed in
+[`token-consumers.json`](../sonar/operations/token-consumers.json), one consumer at
+a time. It runs on the operator's computer and needs `ssh`, `scp` and a signed-in
+`gh`. The Sonar host creates the tokens; nobody types or sees a token value.
+
+For each consumer the script:
+
+1. creates replacement tokens valid for 90 days and checks one allowed and one
+   denied request for each;
+2. stores them in all three protected GitHub environments;
+3. reruns the evidence workflows on `main` and waits for the Sonar run they start.
+   It prints a link when that run may need the reviewer's approval;
+4. only after a successful Sonar run, updates an existing host copy and revokes
+   **every** other token of the consumer's two technical accounts.
+
+If a step before revocation fails, the previous tokens stay valid until they expire.
+GitHub cannot return stored secret values, so the script does not restore old
+secrets. Fix the cause and run it again: it reuses the tokens already issued.
+
+The Sonar run proves the `sonar-main` copies. The two publishing environments get
+the same values, but they are first used by the next release.
+
+Host details stay out of this repository. Keep them in `~/.sonar-operations.json`:
+
+```json
+{ "sshHost": "<ssh alias>", "operatorLibrary": "<absolute path on the host>" }
+```
+
+The operator library is a private, root-owned Bash file on the host. It provides
+`ROOT`, `STATE` and `BASE_URL`, and the functions `fail MESSAGE`, `atomic_json PATH`
+(JSON from standard input) and `api ENDPOINT OUTPUT [CURL_ARGUMENTS...]`, which calls
+the Sonar API as administrator.
+
+```powershell
+./sonar/operations/rotate-tokens.ps1 -CheckOnly
+./sonar/operations/rotate-tokens.ps1
+./sonar/operations/rotate-tokens.ps1 -Projects core, testing
+```
+
+`-CheckOnly` changes nothing. Add a new consumer to `token-consumers.json` when it is
+onboarded. Its accounts must be named `<project>-scanner` and `<project>-verifier`.
+
 ## Core credential rotation: prepared, not executed
 
 Core's scan credential is a project-analysis token. Its separate verifier is a
