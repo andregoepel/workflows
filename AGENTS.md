@@ -202,3 +202,37 @@ and a copy-pasteable `uses:` example.
 - Consumer repos are migrated to these workflows in their own PRs, tracked
   by the per-repo issues listed in README.md's "Migration status" — don't
   bundle a consumer migration into a change made here.
+
+
+## C# deployment-toolchain migration (Epic #301)
+
+- Deliver cohesive blocks by subsystem. Group related implementation, tests,
+  documentation and scenario mappings. Trace each issue to its changes and
+  evidence. One PR may cover multiple related issues. Split delivery or
+  qualification only for a documented technical dependency or an independent
+  acceptance boundary, especially credential migration and live activation.
+- Codex implements, tests, documents and maintains the scenario ledger. Claude
+  independently reviews complete, locally validated blocks. Consolidate review
+  corrections within the same block and preserve all independent review gates.
+- Run focused unit and integration tests during implementation. Accumulate
+  locally validated changes and run the complete regression suite at block
+  boundaries. Where mandatory checks allow, schedule it after implementation
+  and initial review corrections. Avoid redundant intermediate full runs and
+  overlapping heavy jobs on the same runner. Coordinate website, toolkit and
+  ledger qualification. Preserve mandatory PR and main checks, required real
+  infrastructure and final regression qualification. Evaluate caching,
+  parallelism, fixture reuse and setup reduction as separate CI proposals.
+- Map inherited scenarios by subsystem. Reuse C# test evidence where semantic
+  review confirms equivalence. A single test may cover several obligations when
+  its assertions cover each one. Consolidate related mappings and reviewed
+  retirements. Preserve scenario IDs, historical evidence and acceptance rules.
+  Verify an obligation only after its required evidence and semantic review.
+- Continue through related tasks within an approved block. Escalate architectural
+  decisions, security concerns, incompatible requirements and required operational
+  authorization. Preserve approvals for commits, pushes, merges and operational
+  changes. Live activation always requires separate explicit authorization.
+- Report implementation, independent review, CI qualification, scenario coverage
+  and operational acceptance separately. Count only the original 61 packages.
+  Track subtasks under their parent and preserve historical estimates and evidence.
+
+Coordinate scope and evidence through [Epic #301](https://github.com/andregoepel/andregoepel-dev/issues/301).
