@@ -1,0 +1,66 @@
+{
+  "environments": [
+    "sonar-main",
+    "sonar-nuget-prepare",
+    "nuget-publish"
+  ],
+  "consumers": [
+    {
+      "project": "app-foundation",
+      "scanSecret": "APPFOUNDATION_SONAR_TOKEN",
+      "verifySecret": "APPFOUNDATION_SONAR_VERIFY_TOKEN",
+      "evidenceWorkflows": [
+        "e2e.yml",
+        "ci.yml"
+      ]
+    },
+    {
+      "project": "core",
+      "scanSecret": "SONAR_SCAN_TOKEN",
+      "verifySecret": "SONAR_VERIFY_TOKEN",
+      "evidenceWorkflows": [
+        "ci.yml"
+      ]
+    },
+    {
+      "project": "design-blazor",
+      "scanSecret": "SONAR_SCAN_TOKEN",
+      "verifySecret": "SONAR_VERIFY_TOKEN",
+      "evidenceWorkflows": [
+        "ci.yml"
+      ]
+    },
+    {
+      "project": "marten-configuration",
+      "scanSecret": "SONAR_SCAN_TOKEN",
+      "verifySecret": "SONAR_VERIFY_TOKEN",
+      "evidenceWorkflows": [
+        "ci.yml"
+      ]
+    },
+    {
+      "project": "marten-identity",
+      "scanSecret": "SONAR_SCAN_TOKEN",
+      "verifySecret": "SONAR_VERIFY_TOKEN",
+      "evidenceWorkflows": [
+        "ci.yml"
+      ]
+    },
+    {
+      "project": "marten-testing",
+      "scanSecret": "SONAR_SCAN_TOKEN",
+      "verifySecret": "SONAR_VERIFY_TOKEN",
+      "evidenceWorkflows": [
+        "ci.yml"
+      ]
+    },
+    {
+      "project": "testing",
+      "scanSecret": "SONAR_SCAN_TOKEN",
+      "verifySecret": "SONAR_VERIFY_TOKEN",
+      "evidenceWorkflows": [
+        "ci.yml"
+      ]
+    }
+  ]
+}

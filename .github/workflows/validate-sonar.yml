@@ -39,6 +39,12 @@ jobs:
       - name: Test capacity evidence rejection
         shell: pwsh
         run: ./operations/test-capacity.ps1
+      - name: Test token rotation
+        shell: pwsh
+        run: ./operations/test-rotate-tokens.ps1
+      - name: Test token rotation on the host side
+        if: runner.os == 'Linux'
+        run: bash operations/test-rotate-tokens.sh
       - name: Audit dependencies
         shell: pwsh
         run: |
