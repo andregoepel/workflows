@@ -99,6 +99,19 @@ public sealed class AnalysisRunnerTests
         );
     }
 
+    [Fact]
+    public async Task Run_PartialCoverageMergedAsCovered_Succeeds()
+    {
+        // Arrange
+        using var fixture = new RunnerFixture { Fault = "partial-coverage" };
+
+        // Act
+        var result = await fixture.RunAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.IsSuccess, result.Error);
+    }
+
     [Theory]
     [InlineData("test-process-failure", "available", 1)]
     [InlineData("test-process-missing", "unavailable", 1)]
