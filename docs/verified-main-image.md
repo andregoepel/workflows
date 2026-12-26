@@ -6,7 +6,7 @@ The new producer emits generation-2 deployment evidence and has no operator
 credentials, deployment dispatches or dependency on a private repository.
 
 At this revision the workflow runs the [C# producer](csharp-main-image-producer.md).
-The [entry-point record](csharp-workflow-entrypoints.md) lists what is still unproven.
+The [entry-point record](csharp-workflow-entrypoints.md) lists the hosted acceptance and its limits.
 
 ## Caller contract
 
@@ -127,6 +127,14 @@ ASCII escapes and a final LF. Its exact fields are:
 | `build` | `workflow: {path,id}`, `run_id`, `attempt`, `number` |
 | Each named gate | `workflow: {path,id}`, `run_id`, `attempt` |
 | `image` | `reference: repository@sha256:...`, `platform: linux/amd64`, `revision: source SHA` |
+
+Rerun only the job of this workflow, never the whole run. When all jobs are rerun, GitHub deletes the
+artifact of the earlier attempt, and the producer then refuses to reuse the image. The
+[retention diagnosis](artifact-retention-probe.md) showed this for a
+[whole run](https://github.com/andregoepel/workflows/actions/runs/38717873559) and a
+[single job](https://github.com/andregoepel/workflows/actions/runs/38718126253), and the
+[acceptance runs](csharp-workflow-entrypoints.md#hosted-acceptance) confirmed it. After such a loss,
+only a new commit on `main` leads to a new verified image.
 
 On a successful-build rerun, retain the image and publish fresh evidence for the
 current attempt after all gates pass again. Changing the app, recipe or workflow

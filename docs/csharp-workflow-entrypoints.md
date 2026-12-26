@@ -77,10 +77,27 @@ Two limits that had no test in either language are now exact: 512 characters for
 All cases of `test_artifact_retention.py` are covered by the three retention scenarios. The Python
 tools and their tests stay in the repository until the website runs on the C# workflows.
 
+## Hosted acceptance
+
+The public repository [workflows-acceptance](https://github.com/andregoepel/workflows-acceptance)
+called both workflows at `851430262d5d0132986e9fb26ce81695975a5f0d` on 26 December 2026. The Python
+and C# readers of the deployment toolkit at `f9cfa1f` then read the results from GitHub and GHCR.
+
+| Case | Run | Result |
+| --- | --- | --- |
+| Build | [51966578304](https://github.com/andregoepel/workflows-acceptance/actions/runs/51966578304/attempts/1) | Image and manifest published, accepted by the C# reader. |
+| Rerun of the job | [51966578304, attempt 2](https://github.com/andregoepel/workflows-acceptance/actions/runs/51966578304/attempts/2) | No new build. Only the attempt number changed in the manifest. Accepted by both readers. |
+| Rerun of all jobs | [51965927284, attempt 2](https://github.com/andregoepel/workflows-acceptance/actions/runs/51965927284/attempts/2) | Refused, because GitHub deleted the first manifest. |
+| Release | [51966910848](https://github.com/andregoepel/workflows-acceptance/actions/runs/51966910848/attempts/1) | `v0.1.0` points to the digest of the build. |
+| Rerun of the release job | [51966910848, attempt 2](https://github.com/andregoepel/workflows-acceptance/actions/runs/51966910848/attempts/2) | Byte-identical association, and both artifacts remain. |
+| Failed CI | [51967198974](https://github.com/andregoepel/workflows-acceptance/actions/runs/51967198974) | Refused without an image or a manifest. Both readers refuse the older build as current. |
+
+The toolkit has no reader for the release association. Its digests were compared with the manifest
+that both readers accepted.
+
 ## Limits
 
-- No hosted run has used these entry points yet. A test repository must prove a build, a rerun, a
-  release, its rerun and a refusal before the website changes its pin.
+- The acceptance image contains no application. The first build of the website remains its own proof.
 - The retention workflow can only be started on the default branch, so its hosted run follows the
   merge.
 - `job.workflow_repository` and `job.workflow_sha` exist only on GitHub.com.

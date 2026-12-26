@@ -81,8 +81,8 @@ The Python tests stay active while the Python tools remain in the repository.
 
 ## Limits
 
-- No hosted run has pushed an image with the C# tool yet. Package permissions, the exchange with
-  GHCR, reruns and artifact replacement still need this proof before the website changes its pin.
+- The [hosted acceptance](csharp-workflow-entrypoints.md#hosted-acceptance) used a test repository.
+  Its image contains no application, and no website build has used the C# tool yet.
 - The offline tests use synthetic GitHub, GHCR and Docker responses.
 - Signal handling is not covered by CI.
 - The crash limits in the [Python contract](verified-main-image.md#manifest-and-retries) still

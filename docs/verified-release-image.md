@@ -6,7 +6,7 @@ It never builds an image, executes app code, dispatches deployment or grants
 production approval. No application checkout is needed.
 
 At this revision the workflow runs the [C# command](csharp-release-association.md).
-The [entry-point record](csharp-workflow-entrypoints.md) lists what is still unproven.
+The [entry-point record](csharp-workflow-entrypoints.md) lists the hosted acceptance and its limits.
 
 ## Caller contract
 

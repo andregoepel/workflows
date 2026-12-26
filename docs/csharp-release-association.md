@@ -73,8 +73,8 @@ The Python tests stay active while the Python tools remain in the repository.
 
 ## Limits
 
-- No hosted release has used this command yet. Package permissions and the real exchange with
-  GitHub and GHCR still need this proof before the website changes its pin.
+- The [hosted acceptance](csharp-workflow-entrypoints.md#hosted-acceptance) used a stable release of
+  a test repository. No website release has used this command yet.
 - GHCR has no atomic create-only tag. An external writer can still act between the last check and
   the `PUT`. The immutable digest and the record are the evidence, not the tag.
 - A failure after the copy leaves a tag without a record. A retry accepts it only with the same digest.
