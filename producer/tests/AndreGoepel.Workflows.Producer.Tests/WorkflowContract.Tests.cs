@@ -34,10 +34,8 @@ public sealed partial class WorkflowContractTests
     }
 
     [Theory]
-    [InlineData(MainImage)]
-    [InlineData(ReleaseImage)]
-    [InlineData(Probe)]
-    public void Workflow_ActiveEntryPoint_ContainsNoPython(string file)
+    [MemberData(nameof(AllWorkflows))]
+    public void Workflow_Content_ContainsNoPython(string file)
     {
         // Act / Assert
         Assert.DoesNotContain(

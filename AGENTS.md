@@ -182,9 +182,7 @@ What applies to existing reusable workflows:
 - `.github/workflows/verified-release-image.yml` — opt-in release association with
   existing verified bytes, without rebuilding; see docs/verified-release-image.md
 - `producer/` — C# commands behind the two verified workflows and the retention
-  probe; see docs/csharp-workflow-entrypoints.md
-- `tools/` and `tests/` — earlier Python producer, kept until the website uses the
-  C# workflows, and its offline provenance tests; run `python -I -B tests/run.py` (no .NET tools)
+  probe, with their tests; see docs/csharp-workflow-entrypoints.md
 - `.github/workflows/validate.yml` — lints the workflows above with
   `actionlint` and validates the canonical container baseline on every push/PR
 - `templates/` — canonical config boilerplate (`Directory.Build.props`,

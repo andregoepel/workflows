@@ -1,11 +1,12 @@
 # C# release association
 
-The `release-image` command in `producer/` is the C# port of `tools/verified_release.py` for
+The `release-image` command in `producer/` is the C# port of the Python tool `verified_release.py` for
 [W02 #343](https://github.com/andregoepel/andregoepel-dev/issues/343).
 `verified-release-image.yml` runs it through the [C# entry point](csharp-workflow-entrypoints.md).
-Callers with an earlier pin still use the Python tool.
+Callers with an earlier pin still use the Python tool, which this repository contained up to
+revision `b614c1b45a259560b07eb30ead320907ad62527c`.
 
-The [Python contract](verified-release-image.md) applies unchanged, including the registry tags and
+The [association contract](verified-release-image.md) applies unchanged, including the registry tags and
 the bytes of both record files. The command shares its evidence checks with the
 [main-image producer](csharp-main-image-producer.md).
 
@@ -69,7 +70,7 @@ The release scenarios have 152 cases. They run without a network or Docker.
 | `ReleaseTests` for image inspection | w01-docker-commands, w01-image-recipe |
 | `ReleaseTransportTests` | w02-registry-copy |
 
-The Python tests stay active while the Python tools remain in the repository.
+The Python tests were removed together with the Python tools.
 
 ## Limits
 

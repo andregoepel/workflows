@@ -1,11 +1,12 @@
 # C# main-image producer
 
-`producer/` contains the C# port of `tools/verified_build.py` for
+`producer/` contains the C# port of the Python tool `verified_build.py` for
 [W01 #342](https://github.com/andregoepel/andregoepel-dev/issues/342).
 `verified-main-image.yml` runs it through the [C# entry point](csharp-workflow-entrypoints.md).
-Callers with an earlier pin still use the Python tool.
+Callers with an earlier pin still use the Python tool, which this repository contained up to
+revision `b614c1b45a259560b07eb30ead320907ad62527c`.
 
-The [Python contract](verified-main-image.md) applies unchanged. Tags, labels, manifest bytes,
+The [producer contract](verified-main-image.md) applies unchanged. Tags, labels, manifest bytes,
 gate rules, API budget and publication order are the same. Either tool can therefore reuse an
 image that the other one published. The program has no NuGet dependencies because its job holds a
 token that can write packages.
@@ -77,13 +78,13 @@ three link cases are skipped because creating links needs extra rights.
 | `test_polling_budget.py` | w01-polling-budget, w01-transport |
 | `docker_build.py` | w01-docker-build |
 
-The Python tests stay active while the Python tools remain in the repository.
+The Python tests were removed together with the Python tools.
 
 ## Limits
 
-- The [hosted acceptance](csharp-workflow-entrypoints.md#hosted-acceptance) used a test repository.
-  Its image contains no application, and no website build has used the C# tool yet.
+- The [hosted acceptance](csharp-workflow-entrypoints.md#hosted-acceptance) has one build of a real
+  application. Its image was verified, but not started.
 - The offline tests use synthetic GitHub, GHCR and Docker responses.
 - Signal handling is not covered by CI.
-- The crash limits in the [Python contract](verified-main-image.md#manifest-and-retries) still
+- The crash limits in the [producer contract](verified-main-image.md#manifest-and-retries) still
   apply. A push whose run fails leaves an orphan image that needs a separate decision.

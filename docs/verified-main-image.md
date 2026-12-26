@@ -159,12 +159,9 @@ Main-source authors, workflow administrators and package writers remain trust ro
 ## Validation and adoption
 
 The C# tests run in `validate-producer.yml`; see the
-[scenarios](csharp-main-image-producer.md#scenarios). The earlier Python tool is still tested:
-`python3 -I -B tests/run.py` runs offline provenance, retry, archive and transport
-tests. `python3 -I -B tests/docker_build.py` builds, inspects and removes a neutral
-local scratch image; it does not publish an image or run application code. Both run
-in the repository's validation workflow alongside actionlint. HTTP tests use
-synthetic responses and do not need credentials or network access.
+[scenarios](csharp-main-image-producer.md#scenarios). One test builds, inspects and removes a
+neutral local scratch image; it does not publish an image or run application code. HTTP tests
+use synthetic responses and do not need credentials or network access.
 
 Each application adopts this workflow in its own PR, with its actual public
 repository/workflow identities, appropriate CI/E2E gates and a verified caller run.
