@@ -161,10 +161,37 @@ public sealed class ProducerCommandTests : IDisposable
     }
 
     [Theory]
+    [InlineData("atlas", 0)]
+    [InlineData("Atlas", 1)]
+    public async Task Run_CheckInputs_NeedsNeitherCredentialsNorServices(string app, int expected)
+    {
+        // Arrange
+        _environment["INPUT_APP_ID"] = app;
+        _environment.Remove("GH_TOKEN");
+        _environment.Remove("GITHUB_EVENT_NAME");
+
+        // Act
+        var exitCode = await RunAsync("check-inputs");
+
+        // Assert
+        Assert.Equal(expected, exitCode);
+        Assert.Equal(expected == 0 ? "" : "::error::Invalid identity\n", Lines(_errors));
+        Assert.Empty(_github.Calls);
+        Assert.Empty(_commands.Calls);
+    }
+
+    [Theory]
     [InlineData]
     [InlineData("release")]
     [InlineData("release-image", "--force")]
     [InlineData("main-image", "--force")]
+    [InlineData("check-inputs", "--force")]
+    [InlineData("artifact-retention")]
+    [InlineData("artifact-retention", "preflight")]
+    [InlineData("artifact-retention", "observe", "38", "1", "sha")]
+    [InlineData("artifact-retention", "observe", "38", "1", "sha", "out", "--force")]
+    [InlineData("artifact-retention", "compare", "first")]
+    [InlineData("artifact-retention", "dispatch")]
     public async Task Run_OtherArguments_Refuses(params string[] arguments)
     {
         // Act

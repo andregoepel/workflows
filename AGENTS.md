@@ -161,9 +161,10 @@ in each repository's `AGENTS.md`. The `ci-library` → `ci-hostapp` → `e2e` /
 
 The repository root has no application code or `Directory.Build.props` — the
 `.NET repos` command/warning rules from the shared conventions don't apply
-to legacy image producers. The isolated `sonar/` C# tool follows the shared
-.NET conventions and has its own pinned SDK, formatting, build, tests and
-additive validation workflow. See `docs/sonar-library.md`.
+to legacy image producers. The isolated `sonar/` and `producer/` C# tools
+follow the shared .NET conventions, and each has its own pinned SDK, formatting,
+build, tests and validation workflow. See `docs/sonar-library.md` and
+`docs/csharp-workflow-entrypoints.md`.
 
 What applies to existing reusable workflows:
 
@@ -180,8 +181,10 @@ What applies to existing reusable workflows:
   main build and generation-2 manifest producer; see docs/verified-main-image.md
 - `.github/workflows/verified-release-image.yml` — opt-in release association with
   existing verified bytes, without rebuilding; see docs/verified-release-image.md
-- `tools/` and `tests/` — standard-library Python producer and offline provenance
-  tests; run `python -I -B tests/run.py` (no .NET tools)
+- `producer/` — C# commands behind the two verified workflows and the retention
+  probe; see docs/csharp-workflow-entrypoints.md
+- `tools/` and `tests/` — earlier Python producer, kept until the website uses the
+  C# workflows, and its offline provenance tests; run `python -I -B tests/run.py` (no .NET tools)
 - `.github/workflows/validate.yml` — lints the workflows above with
   `actionlint` and validates the canonical container baseline on every push/PR
 - `templates/` — canonical config boilerplate (`Directory.Build.props`,

@@ -53,6 +53,19 @@ public sealed class StrictJsonTests
     }
 
     [Theory]
+    [InlineData("null")]
+    [InlineData("0")]
+    [InlineData("\"true\"")]
+    public void Flag_OtherType_Refuses(string value)
+    {
+        // Arrange
+        var document = StrictJson.Parse(Encoding.UTF8.GetBytes($$"""{"enabled":{{value}}}"""));
+
+        // Act / Assert
+        Assert.Throws<ProducerRefusal>(() => document.Flag("enabled"));
+    }
+
+    [Theory]
     [InlineData("""{"path":"x"}""")]
     [InlineData("""{"path":"x","id":1,"extra":1}""")]
     [InlineData("""{"path":"x","ID":1}""")]

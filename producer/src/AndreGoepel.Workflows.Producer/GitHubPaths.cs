@@ -2,8 +2,15 @@ namespace AndreGoepel.Workflows.Producer;
 
 internal static class GitHubPaths
 {
+    internal const string ActionsPolicy = "/actions/permissions";
+    internal const string MainBranch = "/branches/main";
+
     internal static string Workflow(WorkflowIdentity workflow) =>
         $"/actions/workflows/{workflow.Id}";
+
+    internal static string WorkflowFile(string path) => "/actions/workflows/" + path.Split('/')[^1];
+
+    internal static string RunsInState(string state) => $"/actions/runs?status={state}&per_page=1";
 
     internal static string Runs(WorkflowIdentity workflow, string commit) =>
         $"/actions/workflows/{workflow.Id}/runs?branch=main&event=push&head_sha={commit}&per_page=100";
@@ -24,4 +31,6 @@ internal static class GitHubPaths
         $"/compare/{commit}...main?per_page=1&page=2";
 
     internal static string Artifacts(long runId) => $"/actions/runs/{runId}/artifacts?per_page=100";
+
+    internal static string Artifact(long artifactId) => $"/actions/artifacts/{artifactId}";
 }

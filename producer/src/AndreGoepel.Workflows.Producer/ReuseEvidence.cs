@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -71,8 +70,8 @@ internal sealed class ReuseEvidence(
         );
         var now = time.GetUtcNow();
         ProducerRefusal.Unless(
-            ReadTimestamp(artifact.Text("created_at")) <= now
-                && now < ReadTimestamp(artifact.Text("expires_at")),
+            IdentityPatterns.ParseTimestamp(artifact.Text("created_at")) <= now
+                && now < IdentityPatterns.ParseTimestamp(artifact.Text("expires_at")),
             "Artifact outside validity period"
         );
     }
@@ -194,20 +193,5 @@ internal sealed class ReuseEvidence(
         const int directory = 0x10;
         const int regularFile = 0x8000;
         return (attributes & directory) == 0 && ((attributes >>> 16) & 0xf000) is 0 or regularFile;
-    }
-
-    private static DateTimeOffset ReadTimestamp(string value)
-    {
-        ProducerRefusal.Unless(
-            IdentityPatterns.Timestamp.IsMatch(value)
-                && DateTimeOffset.TryParse(
-                    value,
-                    CultureInfo.InvariantCulture,
-                    DateTimeStyles.AssumeUniversal,
-                    out _
-                ),
-            "Invalid identity"
-        );
-        return DateTimeOffset.Parse(value, CultureInfo.InvariantCulture);
     }
 }

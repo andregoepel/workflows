@@ -22,8 +22,8 @@ containing only the run ID and source SHA, with `overwrite: false`. Later attemp
 skip the upload entirely and observe the original artifact before any replacement
 could hide its disappearance.
 
-[artifact_retention.py](../tools/artifact_retention.py) uses GET requests only.
-It checks the artifact listing and direct artifact metadata, run identity,
+The [`artifact-retention` command](csharp-workflow-entrypoints.md#retention-diagnosis)
+uses GET requests only. It checks the artifact listing and direct artifact metadata, run identity,
 expiration and observation consistency. Output files use exclusive creation so
 an earlier observation cannot be overwritten. Missing-artifact data is written
 before validation fails. This checks metadata retention, not ZIP content or
@@ -37,10 +37,13 @@ fresh dispatches and one rerun per dispatch, within a 30-minute observation wind
 Do not retry an ambiguous mutation response without checking the current run.
 The observer itself never dispatches, reruns, cancels or deletes anything.
 
+`PRODUCER` below is the program built from the checked-out reviewed revision with
+`dotnet build -c Release` in `producer/`. It reads the token of a GitHub login from `GH_TOKEN`.
+
 1. From the checked-out reviewed revision, run:
 
    ```text
-   python -I -B tools/artifact_retention.py preflight --sha REVIEWED_SHA
+   dotnet PRODUCER artifact-retention preflight REVIEWED_SHA
    gh workflow run artifact-retention-probe.yml --ref main -R andregoepel/workflows
    ```
 
@@ -49,7 +52,7 @@ The observer itself never dispatches, reruns, cancels or deletes anything.
 2. Save an independent local observation outside the checkout:
 
    ```text
-   python -I -B tools/artifact_retention.py observe --run RUN_A --attempt 1 --sha REVIEWED_SHA --completed --out A-before.json
+   dotnet PRODUCER artifact-retention observe RUN_A 1 REVIEWED_SHA A-before.json --completed
    ```
 
    Stop on failure. Record the exact run ID and artifact ID/digest.
@@ -60,8 +63,8 @@ The observer itself never dispatches, reruns, cancels or deletes anything.
    gh api --method POST --include repos/andregoepel/workflows/actions/runs/RUN_A/rerun
    ```
 
-   Once attempt 2 is terminal, observe it using `--attempt 2 --completed
-   --out A-after.json`. Preserve failed observations and logs as failures.
+   Once attempt 2 is terminal, observe attempt 2 with `--completed` into
+   `A-after.json`. Preserve failed observations and logs as failures.
 4. Start a separate run B on the same reviewed SHA after preflight and obtain
    `B-before.json`. Read `gh run view RUN_B -R andregoepel/workflows --json jobs`
    and select the `databaseId` of its only job, `retention`. Independently read
@@ -72,8 +75,8 @@ The observer itself never dispatches, reruns, cancels or deletes anything.
 5. For each successful pair, compare:
 
    ```text
-   python -I -B tools/artifact_retention.py compare A-before.json A-after.json
-   python -I -B tools/artifact_retention.py compare B-before.json B-after.json
+   dotnet PRODUCER artifact-retention compare A-before.json A-after.json
+   dotnet PRODUCER artifact-retention compare B-before.json B-after.json
    ```
 
    Success requires the same run and source, attempts 1 and 2, successful terminal
@@ -88,7 +91,7 @@ incident's cause; actual consumer provenance verification remains mandatory.
 
 ## Tests
 
-`python -I -B tests/run.py` includes positive and negative cases for restricted
-policy, source drift, active queues, missing/replaced/expired artifacts, wrong
+The [C# scenarios](csharp-workflow-entrypoints.md#scenarios) include positive and
+negative cases for restricted policy, source drift, active queues, missing/replaced/expired artifacts, wrong
 ownership, incomplete lists, run races and failed attempts. Existing CI also
 lints the workflow; the manual retention experiment never runs on PR or push.

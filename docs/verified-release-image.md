@@ -5,8 +5,8 @@ SemVer release with an existing image from the [main-image producer](verified-ma
 It never builds an image, executes app code, dispatches deployment or grants
 production approval. No application checkout is needed.
 
-A [C# port of this tool](csharp-release-association.md) is under qualification.
-The workflow still runs the Python tool described here.
+At this revision the workflow runs the [C# command](csharp-release-association.md).
+The [entry-point record](csharp-workflow-entrypoints.md) lists the hosted acceptance and its limits.
 
 ## Caller contract
 

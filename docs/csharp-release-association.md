@@ -1,9 +1,9 @@
 # C# release association
 
 The `release-image` command in `producer/` is the C# port of `tools/verified_release.py` for
-[W02 #343](https://github.com/andregoepel/andregoepel-dev/issues/343). It is **not active**:
-`verified-release-image.yml` still runs the Python tool. W03
-([#344](https://github.com/andregoepel/andregoepel-dev/issues/344)) connects the workflow.
+[W02 #343](https://github.com/andregoepel/andregoepel-dev/issues/343).
+`verified-release-image.yml` runs it through the [C# entry point](csharp-workflow-entrypoints.md).
+Callers with an earlier pin still use the Python tool.
 
 The [Python contract](verified-release-image.md) applies unchanged, including the registry tags and
 the bytes of both record files. The command shares its evidence checks with the
@@ -69,13 +69,12 @@ The release scenarios have 152 cases. They run without a network or Docker.
 | `ReleaseTests` for image inspection | w01-docker-commands, w01-image-recipe |
 | `ReleaseTransportTests` | w02-registry-copy |
 
-The Python tests stay active while the workflow uses the Python tool.
+The Python tests stay active while the Python tools remain in the repository.
 
 ## Limits
 
-- No hosted release has used this command yet. W03 has to prove package permissions and the real
-  exchange with GitHub and GHCR.
+- The [hosted acceptance](csharp-workflow-entrypoints.md#hosted-acceptance) used a stable release of
+  a test repository. No website release has used this command yet.
 - GHCR has no atomic create-only tag. An external writer can still act between the last check and
   the `PUT`. The immutable digest and the record are the evidence, not the tag.
 - A failure after the copy leaves a tag without a record. A retry accepts it only with the same digest.
-- `tools/artifact_retention.py` is a separate diagnostic tool and is not part of this port.
