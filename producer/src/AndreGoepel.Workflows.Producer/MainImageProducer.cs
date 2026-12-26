@@ -11,7 +11,7 @@ internal sealed class MainImageProducer(
 )
 {
     private readonly RunHistory _history = new(configuration, build);
-    private readonly string _tag = "verified-v2-" + configuration.Commit;
+    private readonly string _tag = configuration.CommitTag;
 
     internal async Task<string> ProduceAsync(
         string source,
@@ -88,8 +88,7 @@ internal sealed class MainImageProducer(
             gates.ToDictionary(gate => gate.Key, gate => gate.Value.Selected),
             digest
         );
-        ProducerRefusal.Unless(!Path.Exists(output), "Manifest output already exists");
-        Directory.CreateDirectory(output);
+        OutputDirectory.Create(output);
         await File.WriteAllBytesAsync(
             Path.Combine(output, DeploymentManifest.FileName),
             manifest,

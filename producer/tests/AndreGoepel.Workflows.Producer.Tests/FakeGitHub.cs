@@ -161,7 +161,7 @@ internal sealed class FakeGitHub : IGitHubApi
             [_, _, "runs", _, "attempts", _] => Attempts[id],
             _ => id == TestData.Build.RunId
                 ? Build
-                : Gates.Values.Single(gate => (long)gate["id"]! == id),
+                : Builds.Concat(Gates.Values).Single(run => (long)run["id"]! == id),
         };
     }
 

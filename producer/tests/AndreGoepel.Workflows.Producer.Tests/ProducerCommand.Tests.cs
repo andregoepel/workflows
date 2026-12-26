@@ -14,7 +14,7 @@ public sealed class ProducerCommandTests : IDisposable
 
     public ProducerCommandTests()
     {
-        _services = new(_github);
+        _services = new(_github.Respond, () => _github.Archive);
         _environment["GH_TOKEN"] = "secret-token";
         _environment["GITHUB_ACTOR"] = "actor";
         _environment["GITHUB_WORKSPACE"] = _root;
@@ -27,7 +27,10 @@ public sealed class ProducerCommandTests : IDisposable
             FakeCommands.Image(TestData.Build, HostedServices.Digest)
         );
         _commands.Executed = call =>
-            _services.Published |= call.StartsWith("docker push ", StringComparison.Ordinal);
+        {
+            if (call.StartsWith("docker push ", StringComparison.Ordinal))
+                _services.PublishCommit();
+        };
     }
 
     private string ManifestPath =>
@@ -105,7 +108,7 @@ public sealed class ProducerCommandTests : IDisposable
     public async Task Run_OrphanOfFailedAttempt_IsNeitherReusedNorReplaced()
     {
         // Arrange
-        _services.Published = true;
+        _services.PublishCommit();
         _github.Attempts[5002] = FakeGitHub.Run(
             TestData.Configuration.Build,
             TestData.Build,
@@ -159,7 +162,8 @@ public sealed class ProducerCommandTests : IDisposable
 
     [Theory]
     [InlineData]
-    [InlineData("release-image")]
+    [InlineData("release")]
+    [InlineData("release-image", "--force")]
     [InlineData("main-image", "--force")]
     public async Task Run_OtherArguments_Refuses(params string[] arguments)
     {
@@ -182,10 +186,7 @@ public sealed class ProducerCommandTests : IDisposable
         using var client = new HttpClient(_services, disposeHandler: false);
         return await ProducerCommand.RunAsync(
             arguments,
-            _environment.GetValueOrDefault,
-            client,
-            _commands,
-            new SimulatedTime(),
+            new(_environment.GetValueOrDefault, client, _commands, new SimulatedTime()),
             _output,
             _errors,
             TestContext.Current.CancellationToken

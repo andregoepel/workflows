@@ -2,7 +2,7 @@ using System.Net;
 
 namespace AndreGoepel.Workflows.Producer;
 
-/// <summary>Sends single GET requests with a response limit and deadline; redirects are returned, never followed.</summary>
+/// <summary>Sends single requests with a response limit and deadline; redirects are returned, never followed.</summary>
 internal sealed class BoundedHttp(HttpClient client)
 {
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(30);
@@ -21,15 +21,36 @@ internal sealed class BoundedHttp(HttpClient client)
             Timeout = Timeout.InfiniteTimeSpan,
         };
 
-    internal async Task<HttpReply> GetAsync(
+    internal Task<HttpReply> GetAsync(
         Uri address,
         IReadOnlyDictionary<string, string> headers,
+        CancellationToken cancellationToken
+    ) => SendAsync(HttpMethod.Get, address, headers, null, cancellationToken);
+
+    internal async Task<HttpReply> PutAsync(
+        Uri address,
+        IReadOnlyDictionary<string, string> headers,
+        string mediaType,
+        byte[] body,
+        CancellationToken cancellationToken
+    )
+    {
+        using var content = new ByteArrayContent(body);
+        content.Headers.ContentType = new(mediaType);
+        return await SendAsync(HttpMethod.Put, address, headers, content, cancellationToken);
+    }
+
+    private async Task<HttpReply> SendAsync(
+        HttpMethod method,
+        Uri address,
+        IReadOnlyDictionary<string, string> headers,
+        HttpContent? content,
         CancellationToken cancellationToken
     )
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(Deadline);
-        using var request = new HttpRequestMessage(HttpMethod.Get, address);
+        using var request = new HttpRequestMessage(method, address) { Content = content };
         request.Headers.UserAgent.ParseAdd("workflows-producer/1.0");
         foreach (var (name, value) in headers)
             request.Headers.TryAddWithoutValidation(name, value);

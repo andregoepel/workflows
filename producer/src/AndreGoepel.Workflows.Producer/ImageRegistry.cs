@@ -5,9 +5,9 @@ using System.Text.Json;
 
 namespace AndreGoepel.Workflows.Producer;
 
-/// <summary>Resolves GHCR references to digests computed from the manifest bytes themselves.</summary>
+/// <summary>Resolves GHCR references by their manifest bytes and copies those bytes to release tags.</summary>
 internal sealed class ImageRegistry(BoundedHttp http, string image, string actor, string token)
-    : IImageRegistry
+    : IReleaseRegistry
 {
     private const string OciManifest = "application/vnd.oci.image.manifest.v1+json";
     private const string DockerManifest = "application/vnd.docker.distribution.manifest.v2+json";
@@ -17,11 +17,47 @@ internal sealed class ImageRegistry(BoundedHttp http, string image, string actor
     public async Task<string?> FindDigestAsync(
         string reference,
         CancellationToken cancellationToken
+    ) => (await FindManifestAsync(reference, cancellationToken))?.Digest;
+
+    public async Task AssociateAsync(string tag, string digest, CancellationToken cancellationToken)
+    {
+        var source = await FindManifestAsync(digest, cancellationToken)
+            ?? throw new ProducerRefusal("Source image missing");
+        var existing = await FindDigestAsync(tag, cancellationToken);
+        ProducerRefusal.Unless(
+            existing is null || existing == digest,
+            "Release image tag already differs"
+        );
+        if (existing is not null)
+            return;
+        var reply = await http.PutAsync(
+            Address(tag),
+            await AuthenticateAsync("pull,push", cancellationToken),
+            source.MediaType,
+            source.Body,
+            cancellationToken
+        );
+        ProducerRefusal.Unless(
+            reply.Status == 201 && reply.Header("Docker-Content-Digest") == digest,
+            "Registry did not confirm the exact release digest"
+        );
+        ProducerRefusal.Unless(
+            await FindDigestAsync(tag, cancellationToken) == digest,
+            "Release image tag changed after copy"
+        );
+    }
+
+    private Uri Address(string reference) =>
+        new($"https://ghcr.io/v2/{_name}/manifests/{reference}");
+
+    private async Task<RegistryManifest?> FindManifestAsync(
+        string reference,
+        CancellationToken cancellationToken
     )
     {
         var reply = await http.GetAsync(
-            new($"https://ghcr.io/v2/{_name}/manifests/{reference}"),
-            await AuthenticateAsync(cancellationToken),
+            Address(reference),
+            await AuthenticateAsync("pull", cancellationToken),
             cancellationToken
         );
         if (reply.Status == 404)
@@ -36,7 +72,7 @@ internal sealed class ImageRegistry(BoundedHttp http, string image, string actor
                 $"Registry lookup failed (status {reply.Status}); refusing rebuild"
             )
         );
-        RequireSingleManifest(StrictJson.Parse(reply.Body, StrictJson.ResponseLimit));
+        var mediaType = ReadMediaType(StrictJson.Parse(reply.Body, StrictJson.ResponseLimit));
         var digest = "sha256:" + Convert.ToHexStringLower(SHA256.HashData(reply.Body));
         ProducerRefusal.Unless(
             reply.Header("Docker-Content-Digest") == digest,
@@ -46,16 +82,17 @@ internal sealed class ImageRegistry(BoundedHttp http, string image, string actor
             !reference.StartsWith("sha256:", StringComparison.Ordinal) || reference == digest,
             "Registry returned another digest"
         );
-        return digest;
+        return new(digest, mediaType, reply.Body);
     }
 
     // Waits and builds can outlive a pull token, so every lookup authenticates again.
     private async Task<IReadOnlyDictionary<string, string>> AuthenticateAsync(
+        string actions,
         CancellationToken cancellationToken
     )
     {
         var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{actor}:{token}"));
-        var scope = Uri.EscapeDataString($"repository:{_name}:pull");
+        var scope = Uri.EscapeDataString($"repository:{_name}:{actions}");
         var reply = await http.GetAsync(
             new($"https://ghcr.io/token?service=ghcr.io&scope={scope}"),
             new Dictionary<string, string> { ["Authorization"] = "Basic " + credentials },
@@ -85,11 +122,15 @@ internal sealed class ImageRegistry(BoundedHttp http, string image, string actor
         );
     }
 
-    private static void RequireSingleManifest(JsonElement manifest) =>
+    private static string ReadMediaType(JsonElement manifest)
+    {
+        var mediaType = manifest.Text("mediaType");
         ProducerRefusal.Unless(
             manifest.Count("schemaVersion") == 2
-                && (manifest.Text("mediaType") is OciManifest or DockerManifest)
+                && (mediaType is OciManifest or DockerManifest)
                 && !manifest.TryGetProperty("manifests", out _),
             "Expected one image manifest, not an index"
         );
+        return mediaType;
+    }
 }

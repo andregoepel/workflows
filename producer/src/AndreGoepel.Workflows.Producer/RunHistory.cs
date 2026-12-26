@@ -3,21 +3,16 @@ namespace AndreGoepel.Workflows.Producer;
 /// <summary>Checks the current build and the newest attempt of every gate against live GitHub state.</summary>
 internal sealed class RunHistory(BuildConfiguration configuration, RunTicket build)
 {
-    private const int LongestListing = 100;
+    private readonly RunLookup _runs = new(configuration);
 
     internal async Task RequireCurrentBuildAsync(
         IGitHubReader github,
         CancellationToken cancellationToken
     )
     {
-        var repository = await github.ReadAsync("", cancellationToken);
-        WorkflowRun.RequireRepository(repository, configuration.Repository);
-        ProducerRefusal.Unless(
-            repository.Text("default_branch") == "main",
-            "Expected main default branch"
-        );
-        await RequireActiveAsync(github, configuration.Build, cancellationToken);
-        var current = await ReadRunAsync(
+        await _runs.RequireRepositoryAsync(github, cancellationToken);
+        await RunLookup.RequireActiveAsync(github, configuration.Build, cancellationToken);
+        var current = await _runs.ReadAsync(
             github,
             build.RunId,
             configuration.Build,
@@ -29,7 +24,7 @@ internal sealed class RunHistory(BuildConfiguration configuration, RunTicket bui
                 && current.Conclusion is null,
             "Current build attempt changed or stopped"
         );
-        var newest = await NewestAsync(github, configuration.Build, cancellationToken);
+        var newest = await _runs.ListNewestAsync(github, configuration.Build, cancellationToken);
         ProducerRefusal.Unless(newest?.Ticket == build, "Newer build superseded this run");
     }
 
@@ -43,7 +38,7 @@ internal sealed class RunHistory(BuildConfiguration configuration, RunTicket bui
         var ready = true;
         foreach (var gate in configuration.Gates)
         {
-            var selected = await SelectGateAsync(github, gate.Workflow, cancellationToken);
+            var selected = await _runs.SelectNewestAsync(github, gate.Workflow, cancellationToken);
             if (selected is null)
             {
                 ProducerRefusal.Unless(
@@ -78,21 +73,6 @@ internal sealed class RunHistory(BuildConfiguration configuration, RunTicket bui
         );
     }
 
-    private async Task<WorkflowRun?> SelectGateAsync(
-        IGitHubReader github,
-        WorkflowIdentity workflow,
-        CancellationToken cancellationToken
-    )
-    {
-        await RequireActiveAsync(github, workflow, cancellationToken);
-        var listed = await NewestAsync(github, workflow, cancellationToken);
-        if (listed is null)
-            return null;
-        var selected = await ReadRunAsync(github, listed.Ticket.RunId, workflow, cancellationToken);
-        ProducerRefusal.Unless(selected.Ticket == listed.Ticket, "Gate run changed during lookup");
-        return selected;
-    }
-
     private static bool IsSuccessful(WorkflowRun gate)
     {
         if (gate.IsCompleted)
@@ -106,57 +86,5 @@ internal sealed class RunHistory(BuildConfiguration configuration, RunTicket bui
             "Unsupported gate state"
         );
         return false;
-    }
-
-    private static async Task RequireActiveAsync(
-        IGitHubReader github,
-        WorkflowIdentity workflow,
-        CancellationToken cancellationToken
-    )
-    {
-        var value = await github.ReadAsync(GitHubPaths.Workflow(workflow), cancellationToken);
-        ProducerRefusal.Unless(
-            value.Number("id") == workflow.Id
-                && value.Text("path") == workflow.Path
-                && value.Text("state") == "active",
-            "Workflow identity is not active"
-        );
-    }
-
-    private async Task<WorkflowRun> ReadRunAsync(
-        IGitHubReader github,
-        long runId,
-        WorkflowIdentity workflow,
-        CancellationToken cancellationToken
-    ) =>
-        WorkflowRun.Read(
-            await github.ReadAsync(GitHubPaths.Run(runId), cancellationToken),
-            configuration,
-            workflow
-        );
-
-    private async Task<WorkflowRun?> NewestAsync(
-        IGitHubReader github,
-        WorkflowIdentity workflow,
-        CancellationToken cancellationToken
-    )
-    {
-        var listing = await github.ReadAsync(
-            GitHubPaths.Runs(workflow, configuration.Commit),
-            cancellationToken
-        );
-        var items = listing.Items("workflow_runs");
-        var total = listing.Count("total_count");
-        ProducerRefusal.Unless(
-            total <= LongestListing && items.Count == total,
-            "Incomplete run history"
-        );
-        var runs = items.Select(item => WorkflowRun.Read(item, configuration, workflow)).ToArray();
-        ProducerRefusal.Unless(
-            runs.DistinctBy(run => run.Ticket.RunId).Count() == runs.Length
-                && runs.DistinctBy(run => run.Ticket.Number).Count() == runs.Length,
-            "Ambiguous run history"
-        );
-        return runs.MaxBy(run => run.Ticket.Number);
     }
 }
