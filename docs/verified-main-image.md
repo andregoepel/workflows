@@ -5,6 +5,9 @@
 The new producer emits generation-2 deployment evidence and has no operator
 credentials, deployment dispatches or dependency on a private repository.
 
+A [C# port of this producer](csharp-main-image-producer.md) is under qualification.
+The workflow still runs the Python tool described here.
+
 ## Caller contract
 
 Create a **separate** main-push build workflow. Each gate is a separate main-push

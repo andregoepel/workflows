@@ -1,0 +1,61 @@
+name: Validate image producer
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  contract-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: producer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: producer/global.json
+      - name: Restore
+        run: dotnet restore --locked-mode
+      - name: Restore tools
+        run: dotnet tool restore
+      - name: Format check
+        run: dotnet csharpier check .
+      - name: Build
+        run: dotnet build -c Release --no-restore
+      - name: Test offline contracts
+        run: dotnet tests/AndreGoepel.Workflows.Producer.Tests/bin/Release/net11.0/AndreGoepel.Workflows.Producer.Tests.dll -trait- Category=Docker -failSkips -xml "$RUNNER_TEMP/contracts.xml"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Test real local image construction without publishing
+        run: dotnet tests/AndreGoepel.Workflows.Producer.Tests/bin/Release/net11.0/AndreGoepel.Workflows.Producer.Tests.dll -trait Category=Docker -failSkips -xml "$RUNNER_TEMP/docker.xml"
+      - name: Require the real Docker test
+        run: grep -q 'Build_RealDocker_LoadsImageWithVerifiedLabels.*result="Pass"' "$RUNNER_TEMP/docker.xml"
+      - name: Keep the test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: producer-tests
+          path: |
+            ${{ runner.temp }}/contracts.xml
+            ${{ runner.temp }}/docker.xml
+          if-no-files-found: error
+      - name: Audit dependencies
+        shell: pwsh
+        run: |
+          $audit = dotnet list package --vulnerable --include-transitive --format json --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $report = $audit | ConvertFrom-Json
+          if ($report.projects.Count -ne 2 -or $report.sources.Count -eq 0) { throw 'Incomplete dependency audit.' }
+          foreach ($project in $report.projects) {
+            foreach ($framework in $project.frameworks) {
+              if ($framework.topLevelPackages -or $framework.transitivePackages) { throw 'Vulnerable dependency found.' }
+            }
+          }
