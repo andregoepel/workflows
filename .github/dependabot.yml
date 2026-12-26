@@ -16,3 +16,13 @@ updates:
       sonar-compatible-updates:
         patterns: ["*"]
         update-types: [minor, patch]
+  # The image producer itself has no packages; this covers its test dependencies.
+  - package-ecosystem: nuget
+    directory: "/producer"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      producer-compatible-updates:
+        patterns: ["*"]
+        update-types: [minor, patch]

@@ -1,0 +1,14 @@
+{
+  "io.github.deployment-producer.app": "atlas",
+  "io.github.deployment-producer.attempt": "1",
+  "io.github.deployment-producer.context": ".",
+  "io.github.deployment-producer.contract": "2",
+  "io.github.deployment-producer.dockerfile": "Dockerfile",
+  "io.github.deployment-producer.number": "42",
+  "io.github.deployment-producer.repository-id": "1001",
+  "io.github.deployment-producer.run_id": "5002",
+  "io.github.deployment-producer.workflow-id": "3002",
+  "io.github.deployment-producer.workflow-path": ".github/workflows/build-main.yml",
+  "org.opencontainers.image.revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "org.opencontainers.image.source": "https://github.com/example-org/atlas"
+}
