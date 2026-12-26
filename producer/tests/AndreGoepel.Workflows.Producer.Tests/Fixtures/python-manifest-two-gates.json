@@ -1,0 +1,45 @@
+{
+  "app_id": "atlas",
+  "build": {
+    "attempt": 1,
+    "number": 42,
+    "run_id": 5002,
+    "workflow": {
+      "id": 3002,
+      "path": ".github/workflows/build-main.yml"
+    }
+  },
+  "gates": {
+    "ci": {
+      "attempt": 1,
+      "run_id": 5001,
+      "workflow": {
+        "id": 3001,
+        "path": ".github/workflows/ci.yml"
+      }
+    },
+    "e2e": {
+      "attempt": 2,
+      "run_id": 5003,
+      "workflow": {
+        "id": 3003,
+        "path": ".github/workflows/e2e.yml"
+      }
+    }
+  },
+  "image": {
+    "platform": "linux/amd64",
+    "reference": "ghcr.io/example-org/atlas@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "kind": "deployment-manifest",
+  "schema": 2,
+  "source": {
+    "branch": "main",
+    "repository": {
+      "id": 1001,
+      "name": "example-org/atlas"
+    },
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

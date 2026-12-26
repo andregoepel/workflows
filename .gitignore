@@ -2,4 +2,7 @@ artifacts/
 sonar/**/bin/
 sonar/**/obj/
 sonar/**/TestResults/
+producer/**/bin/
+producer/**/obj/
+producer/**/TestResults/
 **/__pycache__/

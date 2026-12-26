@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/AndreGoepel.Workflows.Producer/AndreGoepel.Workflows.Producer.csproj" />
+  <Project Path="tests/AndreGoepel.Workflows.Producer.Tests/AndreGoepel.Workflows.Producer.Tests.csproj" />
+</Solution>
