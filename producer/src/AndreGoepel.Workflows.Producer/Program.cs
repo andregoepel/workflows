@@ -8,10 +8,12 @@ using var client = BoundedHttp.CreateClient();
 
 return await ProducerCommand.RunAsync(
     args,
-    Environment.GetEnvironmentVariable,
-    client,
-    new CommandRunner(Environment.GetEnvironmentVariable),
-    TimeProvider.System,
+    new(
+        Environment.GetEnvironmentVariable,
+        client,
+        new CommandRunner(Environment.GetEnvironmentVariable),
+        TimeProvider.System
+    ),
     Console.Out,
     Console.Error,
     cancellation.Token

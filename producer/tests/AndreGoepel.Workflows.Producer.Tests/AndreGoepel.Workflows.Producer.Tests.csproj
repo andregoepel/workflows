@@ -11,6 +11,6 @@
     <ProjectReference Include="../../src/AndreGoepel.Workflows.Producer/AndreGoepel.Workflows.Producer.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="Fixtures/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Fixtures/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

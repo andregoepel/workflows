@@ -125,18 +125,143 @@ public sealed class ImageRegistryTests
         Assert.Equal(refusal, error.Message);
     }
 
+    [Fact]
+    public async Task Associate_AbsentTag_UploadsExactManifestBytes()
+    {
+        // Arrange
+        using var handler = Replies(Found(), Missing(), (201, Digest(Manifest), ""), Found());
+
+        // Act
+        await Registry(handler).AssociateAsync("v1.2.3", Digest(Manifest), Token);
+
+        // Assert
+        var upload = Assert.Single(handler.Uploads);
+        Assert.Equal("https://ghcr.io/v2/example-org/atlas/manifests/v1.2.3", upload.Address);
+        Assert.Equal("application/vnd.oci.image.manifest.v1+json", upload.MediaType);
+        Assert.Equal(Encoding.UTF8.GetBytes(Manifest), upload.Body);
+        Assert.Equal(
+            ["pull", "pull", "pull%2Cpush", "pull"],
+            handler
+                .Requests.Where(request => request.Address.Contains("/token?"))
+                .Select(request => request.Address.Split("%3A")[^1])
+        );
+    }
+
+    [Fact]
+    public async Task Associate_TagWithSameDigest_UploadsNothing()
+    {
+        // Arrange
+        using var handler = Replies(Found(), Found());
+
+        // Act
+        await Registry(handler).AssociateAsync("v1.2.3", Digest(Manifest), Token);
+
+        // Assert
+        Assert.Empty(handler.Uploads);
+    }
+
+    [Theory]
+    [InlineData("missing source", "Source image missing")]
+    [InlineData("other digest", "Release image tag already differs")]
+    [InlineData("unknown tag state", "Registry lookup failed (status 403); refusing rebuild")]
+    public async Task Associate_UnprovenState_UploadsNothing(string state, string refusal)
+    {
+        // Arrange
+        using var handler = state switch
+        {
+            "missing source" => Replies(Missing()),
+            "other digest" => Replies(Found(), Found(Manifest + " ")),
+            _ => Replies(Found(), (403, null, "denied")),
+        };
+
+        // Act
+        var error = await Assert.ThrowsAsync<ProducerRefusal>(() =>
+            Registry(handler).AssociateAsync("v1.2.3", Digest(Manifest), Token)
+        );
+
+        // Assert
+        Assert.Equal(refusal, error.Message);
+        Assert.Empty(handler.Uploads);
+    }
+
+    [Theory]
+    [InlineData(200)]
+    [InlineData(202)]
+    [InlineData(307)]
+    [InlineData(401)]
+    [InlineData(403)]
+    [InlineData(429)]
+    [InlineData(500)]
+    [InlineData(201, true)]
+    public async Task Associate_UnconfirmedUpload_IsNotRepeated(
+        int status,
+        bool otherDigest = false
+    )
+    {
+        // Arrange
+        var digest = otherDigest ? TestData.Digest : Digest(Manifest);
+        using var handler = Replies(Found(), Missing(), (status, digest, ""));
+
+        // Act
+        var error = await Assert.ThrowsAsync<ProducerRefusal>(() =>
+            Registry(handler).AssociateAsync("v1.2.3", Digest(Manifest), Token)
+        );
+
+        // Assert
+        Assert.Equal("Registry did not confirm the exact release digest", error.Message);
+        Assert.Single(handler.Uploads);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Associate_ReadbackAbsentOrChanged_Refuses(bool absent)
+    {
+        // Arrange
+        using var handler = Replies(
+            Found(),
+            Missing(),
+            (201, Digest(Manifest), ""),
+            absent ? Missing() : Found(Manifest + " ")
+        );
+
+        // Act
+        var error = await Assert.ThrowsAsync<ProducerRefusal>(() =>
+            Registry(handler).AssociateAsync("v1.2.3", Digest(Manifest), Token)
+        );
+
+        // Assert
+        Assert.Equal("Release image tag changed after copy", error.Message);
+    }
+
+    private static (int Status, string? Digest, string Body) Found(string manifest = Manifest) =>
+        (200, Digest(manifest), manifest);
+
+    private static (int Status, string? Digest, string Body) Missing() =>
+        (404, null, """{"errors":[{"code":"MANIFEST_UNKNOWN"}]}""");
+
     private static string Digest(string manifest) =>
         "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(manifest)));
 
     private static StubHandler Reply(int status, string body, string? digest = null) =>
-        new(
-            (200, [], """{"token":"pull"}"""u8.ToArray()),
-            (
-                status,
-                digest is null ? [] : [("Docker-Content-Digest", digest)],
-                Encoding.UTF8.GetBytes(body)
-            )
-        );
+        Replies((status, digest, body));
+
+    private static StubHandler Replies(
+        params (int Status, string? Digest, string Body)[] replies
+    ) =>
+        new([
+            .. replies.SelectMany(reply =>
+                new (int, (string, string)[], byte[])[]
+                {
+                    (200, [], """{"token":"pull"}"""u8.ToArray()),
+                    (
+                        reply.Status,
+                        reply.Digest is null ? [] : [("Docker-Content-Digest", reply.Digest)],
+                        Encoding.UTF8.GetBytes(reply.Body)
+                    ),
+                }
+            ),
+        ]);
 
     private static ImageRegistry Registry(StubHandler handler) =>
         new(new(new(handler)), TestData.Configuration.Image, "actor", "secret");

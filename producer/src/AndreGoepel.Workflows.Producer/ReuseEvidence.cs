@@ -14,7 +14,7 @@ internal sealed class ReuseEvidence(
 {
     internal const string ArtifactName = "deployment-manifest-v2";
 
-    internal async Task RequireAsync(
+    internal async Task<RetainedManifest> RequireAsync(
         string digest,
         RunTicket origin,
         CancellationToken cancellationToken
@@ -35,12 +35,9 @@ internal sealed class ReuseEvidence(
                     == artifact.Text("digest"),
             "Artifact checksum mismatch"
         );
-        await RequireManifestAsync(
-            await ReadManifestAsync(archive, cancellationToken),
-            digest,
-            origin,
-            cancellationToken
-        );
+        var document = await ReadManifestAsync(archive, cancellationToken);
+        await RequireManifestAsync(document, digest, origin, cancellationToken);
+        return new(artifact.Number("id"), artifact.Text("digest"), document);
     }
 
     private async Task<JsonElement> FindArtifactAsync(

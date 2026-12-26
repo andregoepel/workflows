@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace AndreGoepel.Workflows.Producer.Tests;
 
 internal static class TestData
@@ -25,6 +27,23 @@ internal static class TestData
 
     internal static byte[] Fixture(string name) =>
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
+
+    internal static JsonObject ReleaseEvent(FakeRelease github) =>
+        new()
+        {
+            ["action"] = "published",
+            ["release"] = github.Release.DeepClone(),
+            ["repository"] = FakeGitHub.Owner(),
+        };
+
+    internal static Dictionary<string, string?> ReleaseEnvironment(string eventPath)
+    {
+        var environment = Environment();
+        environment["GITHUB_EVENT_NAME"] = "release";
+        environment["GITHUB_REF"] = "refs/tags/v1.2.3";
+        environment["GITHUB_EVENT_PATH"] = eventPath;
+        return environment;
+    }
 
     internal static Dictionary<string, string?> Environment() =>
         new()
