@@ -19,6 +19,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: producer/global.json
+      - name: Build the diagnosis
+        working-directory: producer/src/AndreGoepel.Workflows.Producer
+        run: dotnet build -c Release -p:RestoreLockedMode=true
       - name: Create harmless first-attempt payload
         if: github.run_attempt == 1
         shell: bash
@@ -41,6 +47,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -I -B tools/artifact_retention.py observe \
-            --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --sha "$GITHUB_SHA" \
-            --out "$RUNNER_TEMP/retention-observation.json"
+          dotnet producer/src/AndreGoepel.Workflows.Producer/bin/Release/net11.0/AndreGoepel.Workflows.Producer.dll \
+            artifact-retention observe "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" \
+            "$RUNNER_TEMP/retention-observation.json"

@@ -5,8 +5,8 @@
 The new producer emits generation-2 deployment evidence and has no operator
 credentials, deployment dispatches or dependency on a private repository.
 
-A [C# port of this producer](csharp-main-image-producer.md) is under qualification.
-The workflow still runs the Python tool described here.
+At this revision the workflow runs the [C# producer](csharp-main-image-producer.md).
+The [entry-point record](csharp-workflow-entrypoints.md) lists what is still unproven.
 
 ## Caller contract
 
@@ -58,8 +58,8 @@ needed: the built-in `GITHUB_TOKEN` is used for read-only repository/Actions que
 and the image push. `digest` and `image` outputs expose the immutable digest and
 `repository@sha256:...` reference.
 
-The producer checks out its helper code at the **called workflow's exact SHA**,
-using GitHub's `job.workflow_*` identity through `toJSON(job)`. It fails if that
+The producer checks out and builds its own code at the **called workflow's exact SHA**,
+using GitHub's `job.workflow_*` identity. It fails if that
 identity is absent; it never falls back to the app checkout or mutable `main`.
 The app checkout is a separate directory at the caller's exact push SHA.
 GitHub Enterprise Server does not expose these job identity fields and is not
@@ -150,6 +150,8 @@ Main-source authors, workflow administrators and package writers remain trust ro
 
 ## Validation and adoption
 
+The C# tests run in `validate-producer.yml`; see the
+[scenarios](csharp-main-image-producer.md#scenarios). The earlier Python tool is still tested:
 `python3 -I -B tests/run.py` runs offline provenance, retry, archive and transport
 tests. `python3 -I -B tests/docker_build.py` builds, inspects and removes a neutral
 local scratch image; it does not publish an image or run application code. Both run

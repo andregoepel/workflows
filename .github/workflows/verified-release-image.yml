@@ -72,21 +72,17 @@ jobs:
     steps:
       # job.workflow_* identifies the called workflow's exact source revision,
       # whereas github.* continues to describe the caller. GitHub.com only.
-      # Parse the documented job JSON because actionlint 1.7.12 predates these
-      # fields. Missing fields fail here rather than falling back to caller code.
+      # Reading the job through JSON is needed because actionlint 1.7.12 predates
+      # these fields. Missing fields fail here rather than falling back to caller code.
       - name: Resolve the called workflow identity
         id: producer-source
         env:
-          JOB_IDENTITY: ${{ toJSON(job) }}
+          WORKFLOW_REPOSITORY: ${{ fromJSON(toJSON(job)).workflow_repository }}
+          WORKFLOW_REVISION: ${{ fromJSON(toJSON(job)).workflow_sha }}
         run: |
-          python3 -I - <<'PY'
-          import json, os, re
-          job = json.loads(os.environ["JOB_IDENTITY"])
-          assert job["workflow_repository"] == "andregoepel/workflows"
-          assert re.fullmatch(r"[0-9a-f]{40}", job["workflow_sha"])
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("sha=" + job["workflow_sha"] + "\n")
-          PY
+          [[ "$WORKFLOW_REPOSITORY" == "andregoepel/workflows" ]]
+          [[ "$WORKFLOW_REVISION" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$WORKFLOW_REVISION" >> "$GITHUB_OUTPUT"
 
       - name: Check out the pinned producer
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -95,6 +91,15 @@ jobs:
           ref: ${{ steps.producer-source.outputs.sha }}
           path: producer
           persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: producer/producer/global.json
+
+      # The producer has no packages, and its build sees no credential.
+      - name: Build the pinned producer
+        working-directory: producer/producer/src/AndreGoepel.Workflows.Producer
+        run: dotnet build -c Release -p:RestoreLockedMode=true
 
       - name: Authenticate only to the image registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -116,7 +121,7 @@ jobs:
           INPUT_IMAGE: ${{ inputs.image }}
           INPUT_DOCKERFILE: ${{ inputs.dockerfile }}
           INPUT_CONTEXT: ${{ inputs.context }}
-        run: python3 -I -B "$GITHUB_WORKSPACE/producer/tools/verified_release.py"
+        run: dotnet "$GITHUB_WORKSPACE/producer/producer/src/AndreGoepel.Workflows.Producer/bin/Release/net11.0/AndreGoepel.Workflows.Producer.dll" release-image
 
       - name: Upload the immutable association for this run attempt
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

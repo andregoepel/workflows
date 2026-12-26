@@ -1,9 +1,9 @@
 # C# main-image producer
 
 `producer/` contains the C# port of `tools/verified_build.py` for
-[W01 #342](https://github.com/andregoepel/andregoepel-dev/issues/342). It is **not active**:
-`verified-main-image.yml` still runs the Python tool. W03
-([#344](https://github.com/andregoepel/andregoepel-dev/issues/344)) connects the workflow.
+[W01 #342](https://github.com/andregoepel/andregoepel-dev/issues/342).
+`verified-main-image.yml` runs it through the [C# entry point](csharp-workflow-entrypoints.md).
+Callers with an earlier pin still use the Python tool.
 
 The [Python contract](verified-main-image.md) applies unchanged. Tags, labels, manifest bytes,
 gate rules, API budget and publication order are the same. Either tool can therefore reuse an
@@ -41,15 +41,16 @@ refusal. Errors use fixed text and never include response data, addresses or cre
 
 ## Scenarios
 
-The main-image scenarios have 280 cases. 279 run without a network or Docker, and one builds a
+The main-image scenarios have 294 cases. 293 run without a network or Docker, and one builds a
 real local image. The same suite also covers the
-[release association](csharp-release-association.md#scenarios). CI treats skipped tests as failures and keeps both XML reports. On Windows, the
+[release association](csharp-release-association.md#scenarios) and the
+[workflow entry points](csharp-workflow-entrypoints.md#scenarios). CI treats skipped tests as failures and keeps both XML reports. On Windows, the
 three link cases are skipped because creating links needs extra rights.
 
 | ID | Assertion | Tests | Cases |
 | --- | --- | --- | ---: |
-| w01-strict-json | Duplicate keys, coerced or non-integer numbers, wrong field sets and oversized documents refuse. | `StrictJsonTests` | 23 |
-| w01-configuration | Unsafe identities, images, paths and gate sets refuse. | `BuildConfigurationTests` | 26 |
+| w01-strict-json | Duplicate keys, coerced or non-integer numbers, wrong field sets and oversized documents refuse. | `StrictJsonTests`, `CanonicalJsonTests` | 28 |
+| w01-configuration | Unsafe identities, images, paths and gate sets refuse. | `BuildConfigurationTests` | 28 |
 | w01-hosted-caller | Only the exact hosted main push of the named repository is accepted. | `HostedBuildTests` | 19 |
 | w01-run-provenance | Foreign, unsuccessful, superseded, rerun or ambiguous runs refuse, without falling back to an older success. | `RunHistoryTests` | 40 |
 | w01-polling-budget | The wait stays inside the API allowance, keeps the last poll for the deadline and never hides drift from the rechecks. | `GateWaitTests` | 36 |
@@ -62,7 +63,7 @@ three link cases are skipped because creating links needs extra rights.
 | w01-docker-commands | Build, pull and inspection use fixed arguments and refuse links, missing paths and other images. | `DockerImageToolTests` | 13 |
 | w01-docker-build | A real `linux/amd64` build is loaded with the expected labels. | `DockerBuildTests` | 1 |
 | w01-publication-order | Rechecks precede push and manifest, and a new or moved tag never becomes evidence. | `MainImageProducerTests` | 14 |
-| w01-command | A fresh build, a rerun with reuse and an orphan of a failed attempt run through the real HTTP adapters. | `ProducerCommandTests` | 9 |
+| w01-command | A fresh build, a rerun with reuse and an orphan of a failed attempt run through the real HTTP adapters, and other arguments refuse. | `ProducerCommandTests` except `Run_CheckInputs_*` | 16 |
 
 ### Mapping of the Python tests
 
@@ -76,12 +77,12 @@ three link cases are skipped because creating links needs extra rights.
 | `test_polling_budget.py` | w01-polling-budget, w01-transport |
 | `docker_build.py` | w01-docker-build |
 
-The Python tests stay active while the workflow uses the Python tool.
+The Python tests stay active while the Python tools remain in the repository.
 
 ## Limits
 
-- No hosted run has pushed an image with the C# tool. W03 has to prove package permissions, the
-  exchange with GHCR, reruns and artifact replacement.
+- No hosted run has pushed an image with the C# tool yet. Package permissions, the exchange with
+  GHCR, reruns and artifact replacement still need this proof before the website changes its pin.
 - The offline tests use synthetic GitHub, GHCR and Docker responses.
 - Signal handling is not covered by CI.
 - The crash limits in the [Python contract](verified-main-image.md#manifest-and-retries) still
