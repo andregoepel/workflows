@@ -22,8 +22,8 @@ onboarding needs a separately reviewed extension. E2E is not applicable to core.
 
 `sonar/` is an isolated non-packable .NET tool, not a library for consumer
 applications. Its `AndreGoepel.Core` dependency supplies the existing Result
-abstraction. It adds no dependency to the Core library. The legacy Python image
-producers are unrelated and unchanged. App-foundation can migrate to this shared
+abstraction. It adds no dependency to the Core library. The image producer
+in `producer/` is unrelated. App-foundation can migrate to this shared
 implementation in a later reviewed change; its publishing receipts are not changed.
 
 The output is **analysis readiness only**: `kind: library-analysis-readiness`,

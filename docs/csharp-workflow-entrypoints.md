@@ -5,9 +5,9 @@
 
 | Workflow | Command | Earlier Python tool |
 | --- | --- | --- |
-| `verified-main-image.yml` | [`main-image`](csharp-main-image-producer.md) | `tools/verified_build.py` |
-| `verified-release-image.yml` | [`release-image`](csharp-release-association.md) | `tools/verified_release.py` |
-| `artifact-retention-probe.yml` | [`artifact-retention`](#retention-diagnosis) | `tools/artifact_retention.py` |
+| `verified-main-image.yml` | [`main-image`](csharp-main-image-producer.md) | `verified_build.py` |
+| `verified-release-image.yml` | [`release-image`](csharp-release-association.md) | `verified_release.py` |
+| `artifact-retention-probe.yml` | [`artifact-retention`](#retention-diagnosis) | `artifact_retention.py` |
 
 Inputs, outputs, permissions, events, artifact names and retention of both reusable workflows are
 unchanged. A caller switches only when it pins a revision that contains this change. Callers with an
@@ -15,6 +15,9 @@ earlier pin keep the Python tools of that revision. A caller returns to Python b
 
 One commit always uses one pin for its build, reruns and release, because GitHub takes the caller
 workflow from that commit. The two languages therefore never share a build run.
+
+The Python tools and their tests were removed after the website had switched. They remain in the
+history up to revision `b614c1b45a259560b07eb30ead320907ad62527c`.
 
 ## Order before credentials
 
@@ -55,7 +58,7 @@ replaced. Exit code 0 means success, and 1 means a refusal.
 
 ## Scenarios
 
-These scenarios have 119 cases. The identity script runs only on Linux, where CI executes it.
+These scenarios have 127 cases. The identity script runs only on Linux, where CI executes it.
 
 | ID | Assertion | Tests | Cases |
 | --- | --- | --- | ---: |
@@ -63,7 +66,7 @@ These scenarios have 119 cases. The identity script runs only on Linux, where CI
 | w03-source-identity | Only this repository at a full commit is checked out, before any other source. | `WorkflowContractTests.Producer_Source_*`, `Producer_IdentityScript_*` | 10 |
 | w03-command-binding | Each workflow starts its own command, passes every input once and exposes the token only to login and command. | `WorkflowContractTests.Producer_Command_*`, `Producer_Credentials_*` | 4 |
 | w03-pinned-actions | Every external action in every workflow is pinned to a commit. | `WorkflowContractTests.Workflow_ExternalAction_*` | 11 |
-| w03-no-python | The three entry points contain no Python. | `WorkflowContractTests.Workflow_ActiveEntryPoint_*` | 3 |
+| w03-no-python | No workflow of this repository contains Python. | `WorkflowContractTests.Workflow_Content_*` | 11 |
 | w03-probe-workflow | The diagnosis starts only manually, uploads only in attempt 1 and always observes. | `WorkflowContractTests.Probe_*` | 1 |
 | w03-input-check | Inputs are accepted or refused without a token, a request or a child process. | `ProducerCommandTests.Run_CheckInputs_*` | 2 |
 | w03-retention-observation | Other policies, identities, active runs and changes during the observation refuse. | `RetentionProbeTests` | 28 |
@@ -74,8 +77,7 @@ Two limits that had no test in either language are now exact: 512 characters for
 (`BuildConfigurationTests.Validated_PathLimit_IsExact`) and 64 KiB for a written document
 (`CanonicalJsonTests`).
 
-All cases of `test_artifact_retention.py` are covered by the three retention scenarios. The Python
-tools and their tests stay in the repository until the website runs on the C# workflows.
+All cases of `test_artifact_retention.py` are covered by the three retention scenarios.
 
 ## Hosted acceptance
 
@@ -95,9 +97,17 @@ and C# readers of the deployment toolkit at `f9cfa1f` then read the results from
 The toolkit has no reader for the release association. Its digests were compared with the manifest
 that both readers accepted.
 
+Two runs at `b614c1b45a259560b07eb30ead320907ad62527c` followed on the same day:
+
+| Case | Run | Result |
+| --- | --- | --- |
+| Website build | [51975830063](https://github.com/andregoepel/andregoepel-dev/actions/runs/51975830063/attempts/1) (private) | Build 125 passed on attempt 1. Tag and manifest name the same digest, and both readers accept the manifest. Both refuse it for another CI workflow ID. |
+| Retention diagnosis | [51972937478](https://github.com/andregoepel/workflows/actions/runs/51972937478/attempts/2) | After a rerun of the single job, artifact 17921577485 is unchanged, and `artifact-retention compare` accepts both observations. |
+
 ## Limits
 
-- The acceptance image contains no application. The first build of the website remains its own proof.
-- The retention workflow can only be started on the default branch, so its hosted run follows the
-  merge.
+- The website image was verified, but not started.
+- The website has not published a release with the C# command yet.
+- The retention diagnosis covered the rerun of a single job. The loss after a rerun of the whole run
+  was seen in the acceptance runs.
 - `job.workflow_repository` and `job.workflow_sha` exist only on GitHub.com.
