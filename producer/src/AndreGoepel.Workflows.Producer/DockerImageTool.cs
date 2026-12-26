@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace AndreGoepel.Workflows.Producer;
 
 /// <summary>Builds one linux/amd64 image and proves source, recipe and digest through Docker inspection.</summary>
@@ -9,8 +7,7 @@ internal sealed class DockerImageTool(
     RunTicket build
 ) : IImageTool
 {
-    private const string Docker = "docker";
-    private const string Platform = "linux/amd64";
+    private readonly DockerImageInspector _inspector = new(commands, configuration);
 
     public async Task BuildAsync(string source, string tag, CancellationToken cancellationToken)
     {
@@ -21,48 +18,29 @@ internal sealed class DockerImageTool(
             "Build path is missing from the source checkout"
         );
         await commands.RunAsync(
-            Docker,
+            DockerImageInspector.Docker,
             BuildArguments(context, dockerfile, tag),
             source,
             cancellationToken
         );
-        var origin = ImageRecipe.ReadOrigin(
-            await InspectAsync(tag, cancellationToken),
-            configuration
-        );
+        var origin = await _inspector.ReadLocalOriginAsync(tag, cancellationToken);
         ProducerRefusal.Unless(origin == build, "New image has wrong build identity");
     }
 
     public Task PushAsync(string tag, CancellationToken cancellationToken) =>
-        commands.RunAsync(Docker, ["push", tag], null, cancellationToken);
+        commands.RunAsync(DockerImageInspector.Docker, ["push", tag], null, cancellationToken);
 
-    public async Task<RunTicket> InspectPublishedAsync(
+    public Task<RunTicket> InspectPublishedAsync(
         string reference,
         CancellationToken cancellationToken
-    )
-    {
-        await commands.RunAsync(
-            Docker,
-            ["pull", "--platform", Platform, reference],
-            null,
-            cancellationToken
-        );
-        var image = await InspectAsync(reference, cancellationToken);
-        ProducerRefusal.Unless(
-            image
-                .Items("RepoDigests")
-                .Any(item => item.ValueKind == JsonValueKind.String && item.ValueEquals(reference)),
-            "Pulled image digest mismatch"
-        );
-        return ImageRecipe.ReadOrigin(image, configuration);
-    }
+    ) => _inspector.InspectPublishedAsync(reference, cancellationToken);
 
     private string[] BuildArguments(string context, string dockerfile, string tag) =>
         [
             "buildx",
             "build",
             "--platform",
-            Platform,
+            DockerImageInspector.Platform,
             "--provenance=false",
             "--sbom=false",
             "--load",
@@ -75,25 +53,4 @@ internal sealed class DockerImageTool(
                 .SelectMany(label => new[] { "--label", $"{label.Key}={label.Value}" }),
             context,
         ];
-
-    private async Task<JsonElement> InspectAsync(
-        string reference,
-        CancellationToken cancellationToken
-    )
-    {
-        var images = StrictJson.Parse(
-            await commands.CaptureAsync(
-                Docker,
-                ["image", "inspect", reference],
-                null,
-                cancellationToken
-            ),
-            StrictJson.ResponseLimit
-        );
-        ProducerRefusal.Unless(
-            images.ValueKind == JsonValueKind.Array && images.GetArrayLength() == 1,
-            "Ambiguous image inspection"
-        );
-        return images[0];
-    }
 }

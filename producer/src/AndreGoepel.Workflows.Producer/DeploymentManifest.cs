@@ -1,21 +1,11 @@
-using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace AndreGoepel.Workflows.Producer;
 
-/// <summary>Writes the canonical generation-2 document: sorted keys, two spaces and a final line feed.</summary>
+/// <summary>Writes the canonical generation-2 document with sorted keys.</summary>
 internal static class DeploymentManifest
 {
     internal const string FileName = "deployment-manifest.json";
-
-    // Validated identities contain only ASCII characters that need no escaping.
-    private static readonly JsonWriterOptions Format = new()
-    {
-        Indented = true,
-        IndentSize = 2,
-        NewLine = "\n",
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
 
     internal static byte[] Write(
         BuildConfiguration configuration,
@@ -25,10 +15,8 @@ internal static class DeploymentManifest
     )
     {
         ProducerRefusal.Unless(IdentityPatterns.Digest.IsMatch(digest), "Invalid identity");
-        using var output = new MemoryStream();
-        using (var json = new Utf8JsonWriter(output, Format))
+        return CanonicalJson.Write(json =>
         {
-            json.WriteStartObject();
             json.WriteString("app_id", configuration.AppId);
             WriteBuild(json, configuration.Build, build);
             WriteGates(json, configuration.Gates, gates);
@@ -36,14 +24,7 @@ internal static class DeploymentManifest
             json.WriteString("kind", "deployment-manifest");
             json.WriteNumber("schema", 2);
             WriteSource(json, configuration);
-            json.WriteEndObject();
-        }
-        output.WriteByte((byte)'\n');
-        ProducerRefusal.Unless(
-            output.Length <= StrictJson.DocumentLimit,
-            "Manifest exceeds 64 KiB"
-        );
-        return output.ToArray();
+        });
     }
 
     private static void WriteBuild(Utf8JsonWriter json, WorkflowIdentity workflow, RunTicket build)

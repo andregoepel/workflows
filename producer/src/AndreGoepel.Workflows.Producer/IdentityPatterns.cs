@@ -34,6 +34,13 @@ internal static partial class IdentityPatterns
     [GeneratedRegex(@"\A[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\z")]
     internal static partial Regex Timestamp { get; }
 
+    [GeneratedRegex(
+        @"\Av(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}"
+            + @"(?<prerelease>-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?"
+            + @"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?\z"
+    )]
+    internal static partial Regex ReleaseTag { get; }
+
     internal static long ParseNumber(string? value)
     {
         ProducerRefusal.Unless(

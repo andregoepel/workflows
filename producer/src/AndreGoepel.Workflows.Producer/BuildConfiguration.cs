@@ -13,6 +13,8 @@ internal sealed record BuildConfiguration(
 {
     internal const int MostGates = 8;
 
+    internal string CommitTag => "verified-v2-" + Commit;
+
     internal BuildConfiguration Validated()
     {
         Match(IdentityPatterns.Label.IsMatch(AppId));

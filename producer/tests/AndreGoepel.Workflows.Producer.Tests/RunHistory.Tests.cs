@@ -218,7 +218,7 @@ public sealed class RunHistoryTests
         var history = new RunHistory(TestData.Configuration, TestData.Build);
 
         // Act / Assert
-        await RefusesAsync("Gate run changed during lookup", () =>
+        await RefusesAsync("Run changed during lookup", () =>
             history.ObserveGatesAsync(reader, [], Token)
         );
     }
