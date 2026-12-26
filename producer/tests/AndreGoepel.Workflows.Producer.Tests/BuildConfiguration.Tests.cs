@@ -58,6 +58,26 @@ public sealed class BuildConfigurationTests
         Assert.Throws<ProducerRefusal>(configuration.Validated);
     }
 
+    [Theory]
+    [InlineData(512, true)]
+    [InlineData(513, false)]
+    public void Validated_PathLimit_IsExact(int length, bool accepted)
+    {
+        // Arrange
+        var path = new string('d', length);
+
+        // Act
+        var dockerfile = Record.Exception(() =>
+            (TestData.Configuration with { Dockerfile = path }).Validated()
+        );
+        var context = Record.Exception(() =>
+            (TestData.Configuration with { Context = path }).Validated()
+        );
+
+        // Assert
+        Assert.Equal((accepted, accepted), (dockerfile is null, context is null));
+    }
+
     public static TheoryData<string> InvalidGates =>
         ["none", "nine", "own build", "same id", "same path", "bad path", "bad name", "zero id"];
 

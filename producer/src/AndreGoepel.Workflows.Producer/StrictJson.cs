@@ -82,6 +82,16 @@ internal static class StrictJson
             return member.GetInt64();
         }
 
+        internal bool Flag(string name)
+        {
+            var member = value.Member(name);
+            ProducerRefusal.Unless(
+                member.ValueKind is JsonValueKind.True or JsonValueKind.False,
+                "Unexpected field type"
+            );
+            return member.GetBoolean();
+        }
+
         internal IReadOnlyList<JsonElement> Items(string name)
         {
             var member = value.Member(name);

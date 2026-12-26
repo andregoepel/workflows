@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace AndreGoepel.Workflows.Producer;
@@ -47,8 +48,23 @@ internal static partial class IdentityPatterns
             value is not null && PositiveNumber.IsMatch(value),
             "Invalid number"
         );
-        var number = long.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+        var number = long.Parse(value, CultureInfo.InvariantCulture);
         ProducerRefusal.Unless(number <= StrictJson.LargestNumber, "Invalid number");
         return number;
+    }
+
+    internal static DateTimeOffset ParseTimestamp(string value)
+    {
+        ProducerRefusal.Unless(
+            Timestamp.IsMatch(value)
+                && DateTimeOffset.TryParse(
+                    value,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal,
+                    out _
+                ),
+            "Invalid identity"
+        );
+        return DateTimeOffset.Parse(value, CultureInfo.InvariantCulture);
     }
 }

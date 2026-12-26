@@ -26,12 +26,38 @@ internal static class ProducerCommand
                     output,
                     errors
                 );
+            case ["check-inputs"]:
+                return await GuardAsync(
+                    () => Task.FromResult(CheckInputs(host)),
+                    "Workflow inputs refused",
+                    output,
+                    errors
+                );
+            case ["artifact-retention", .. var retention]:
+                return await GuardAsync(
+                    () =>
+                        ArtifactRetentionCommand.RunAsync(
+                            retention,
+                            host,
+                            output,
+                            cancellationToken
+                        ),
+                    ArtifactRetentionCommand.Refusal,
+                    output,
+                    errors
+                );
             default:
                 await errors.WriteLineAsync(
-                    "::error::Expected the main-image or release-image command"
+                    "::error::Expected the main-image, release-image, check-inputs or artifact-retention command"
                 );
                 return 1;
         }
+    }
+
+    private static string CheckInputs(CommandHost host)
+    {
+        var configuration = CallerConfiguration.Read(host.Environment);
+        return $"Workflow inputs accepted for {configuration.AppId}";
     }
 
     private static async Task<int> GuardAsync(
